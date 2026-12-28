@@ -13,10 +13,8 @@
 #   :path   - version from uri. e.g. /v1/resource
 #   :param  - version from uri query string, e.g. /resource?apiver=v1
 # See individual classes for details.
-# Act like a Grape::Router::Route but for greedy_match
-# see @neutral_map
 #
-# pkg:gem/grape#lib/grape.rb:55
+# pkg:gem/grape#lib/grape.rb:54
 module Grape
   extend ::Dry::Core::Constants
   extend ::Dry::Configurable
@@ -32,7 +30,7 @@ module Grape
     # that had already shipped, and every custom `behavior` lambda -- how a Rails
     # app consumes deprecations -- was handed the same wrong number.
     #
-    # pkg:gem/grape#lib/grape.rb:108
+    # pkg:gem/grape#lib/grape.rb:104
     def deprecator; end
   end
 end
@@ -45,19 +43,19 @@ class Grape::API
   extend ::Grape::Mountable
 
   class << self
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
     def base(*, **, &); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
     def base=(*, **, &); end
 
-    # pkg:gem/grape#lib/grape/api.rb:36
+    # pkg:gem/grape#lib/grape/api.rb:58
     def base_instance; end
 
-    # pkg:gem/grape#lib/grape/api.rb:36
+    # pkg:gem/grape#lib/grape/api.rb:58
     def base_instance=(_arg0); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
     def base_instance?(*, **, &); end
 
     # The interface point between Rack and Grape; it accepts a request from
@@ -70,17 +68,24 @@ class Grape::API
     # Forwardable delegator checks its target with +defined?+ and forwards
     # through +...+ each time: about as much again as the call it makes.
     #
-    # pkg:gem/grape#lib/grape/api.rb:61
+    # pkg:gem/grape#lib/grape/api.rb:91
     def call(env); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
-    def change!(*, **, &); end
+    # Discards what the instance serving this API compiled. It does not
+    # decide which instance that is, since nothing is compiled or served
+    # yet: the API can still be configured before its first request.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:124
+    def change!; end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:76
     def compile!(*, **, &); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
-    def configuration(*, **, &); end
+    # The values set on this API. Do not read them from the base instance:
+    # <tt>get(mounted { ... })</tt> leaves one mount's +with:+ values there.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:62
+    def configuration; end
 
     # Configure an API from the outside. If a block is given, it'll pass a
     # configuration hash to the block which you can use to configure your
@@ -88,104 +93,347 @@ class Grape::API
     # The configuration set here is accessible from inside an API with
     # `configuration` as normal.
     #
-    # pkg:gem/grape#lib/grape/api.rb:93
+    # Every mount and subclass of this API reads these values. A mount's
+    # +with:+ replaces them. The next request reads a new value.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:180
     def configure; end
+
+    # pkg:gem/grape#lib/grape/api.rb:76
+    def eager_load!(*, **, &); end
 
     # Initialize the instance variables on the remountable class, and the base_instance
     # an instance that will be used to create the set up but will not be mounted
     #
-    # pkg:gem/grape#lib/grape/api.rb:67
+    # pkg:gem/grape#lib/grape/api.rb:153
     def initial_setup(base_instance_parent); end
 
-    # pkg:gem/grape#lib/grape/api.rb:36
+    # pkg:gem/grape#lib/grape/api.rb:58
     def instances; end
 
-    # pkg:gem/grape#lib/grape/api.rb:36
+    # pkg:gem/grape#lib/grape/api.rb:58
     def instances=(_arg0); end
 
-    # pkg:gem/grape#lib/grape/api.rb:38
-    def method_missing(method, *, **, &); end
+    # Has this API, and every API that subclasses it, served from an
+    # instance built for the purpose (see {.served_instance}). Called by
+    # the base instance when it leaves a +mounted+ or +given+ block unrun,
+    # wherever that block is declared.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:199
+    def mark_deferred; end
 
     # The remountable class can have a configuration hash to provide some dynamic class-level variables.
     # For instance, a description could be done using: `desc configuration[:description]` if it may vary
     # depending on where the endpoint is mounted. Use with care, if you find yourself using configuration
     # too much, you may actually want to provide a new API rather than remount it.
     #
-    # pkg:gem/grape#lib/grape/api.rb:105
-    def mount_instance(configuration: T.unsafe(nil)); end
+    # pkg:gem/grape#lib/grape/api.rb:191
+    def mount_instance(configuration: T.unsafe(nil), named_params: T.unsafe(nil), mounted_in: T.unsafe(nil)); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
+    def mounted_in(*, **, &); end
+
+    # pkg:gem/grape#lib/grape/api.rb:74
+    def mounted_in=(*, **, &); end
+
+    # A compiled API, to +run+ or to mount as a Rack app. It hands each
+    # request to this API (see ServedByApi), so it serves what a later write
+    # to the configuration changes, as the API does.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:98
     def new(*, **, &); end
 
-    # Redefines all methods so that are forwarded to add_setup and be recorded.
-    # A read (see SETTING_READERS) is answered by the last instance, which is
-    # where add_setup takes its answer from, without being recorded.
+    # Redefines all methods so that are forwarded to add_setup and be recorded
+    # (see {.record_call}).
     #
-    # pkg:gem/grape#lib/grape/api.rb:77
+    # pkg:gem/grape#lib/grape/api.rb:164
     def override_all_methods!; end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:76
     def recognize_path(*, **, &); end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
+    def refresh_superclass_settings(*, **, &); end
+
+    # pkg:gem/grape#lib/grape/api.rb:74
     def reset!(*, **, &); end
 
-    # pkg:gem/grape#lib/grape/api.rb:38
-    def respond_to_missing?(name, include_private = T.unsafe(nil)); end
+    # The routes of the instance serving this API, which lists those the
+    # base instance leaves out, such as <tt>get configuration[:path]</tt>.
+    # Like {.change!}, it does not settle on the base instance: the API can
+    # still be configured before its first request.
+    #
+    # When that instance cannot be built, lists the base instance's routes
+    # and warns, without repeating its last warning. It builds again on the
+    # next call.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:136
+    def routes; end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
-    def routes(*, **, &); end
+    # The instance that answers Rack when this API is served itself rather
+    # than mounted in another one.
+    #
+    # That is the base instance, unless it left steps out. A step that reads
+    # +configuration+ at class level, such as
+    # <tt>http_basic(realm: configuration[:realm])</tt>, and a +mounted+ or
+    # +given+ block, wait for a mount to supply the configuration, so the
+    # base instance never runs them. Serving it would serve the API without
+    # them: without its authentication, in that example. An API with such
+    # steps is served from an instance built the way a mount builds one, from
+    # its configuration as it stands when first compiled or served.
+    #
+    # So is an API whose superclass has such steps, which its base instance
+    # does not inherit, and one whose configuration holds anything, since
+    # its blocks may have read the configuration before it was set.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:117
+    def served_instance; end
 
-    # pkg:gem/grape#lib/grape/api.rb:49
+    # pkg:gem/grape#lib/grape/api.rb:74
     def top_level_setting(*, **, &); end
+
+    protected
+
+    # The values set on the superclasses, then those set on this API.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:210
+    def configured; end
+
+    # The steps the base instances of this API and of its superclasses left
+    # out, oldest first. An API that subclasses this one inherits from this
+    # one's base instance, and so misses them. The walk stops at an API that
+    # one of +mounting+, the APIs the instance is mounted in, also inherits
+    # from: its steps already reach the instance from there.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:239
+    def deferred_steps(mounting); end
+
+    # The next request builds a new {.served_instance}. Call with SERVED_LOCK held.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:217
+    def discard_served_instance; end
+
+    # {.configured}, then +with+. Copies Hashes and Arrays: a write in one instance must not reach another.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:227
+    def instance_configuration(with = T.unsafe(nil)); end
+
+    # Marks this API, and every API it inherits from, as having a subclass
+    # mounted somewhere, so that what it declares from then on is copied
+    # again onto that mount (see .refresh_mounted_subclasses). Every other
+    # API skips that walk.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:249
+    def subclass_mounted!; end
 
     private
 
     # Adds a new stage to the set up require to get a Grape::API up and running
     #
-    # pkg:gem/grape#lib/grape/api.rb:133
+    # pkg:gem/grape#lib/grape/api.rb:498
     def add_setup(**step); end
 
-    # pkg:gem/grape#lib/grape/api.rb:179
+    # pkg:gem/grape#lib/grape/api.rb:619
     def any_lazy?(args); end
 
-    # pkg:gem/grape#lib/grape/api.rb:183
+    # A mount keeps the configuration it was built with, so every API that
+    # mounts this one or a subclass is rebuilt. An API written to never
+    # serves its base instance again: its +namespace+ blocks ran with the
+    # old values.
+    #
+    # Looks for a Grape::API::Instance now that the write is made: one can
+    # have mounted the API since {.write_configuration_key} looked, and a
+    # +configure+ block can write past it, as
+    # <tt>config.evaluate[:key] = value</tt> does. The configuration then
+    # goes back to +before+, what it held before the write.
+    #
+    # @return [Grape::Exceptions::ConfigureAfterInstanceMount, nil] the refusal to raise.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:360
+    def apply_configuration(before); end
+
+    # The instance joins +instances+ before it copies the configuration. A write
+    # made after the copy then finds the instance, and discards what holds it.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:260
+    def build_instance(with = T.unsafe(nil), named_params: T.unsafe(nil), mounted_in: T.unsafe(nil)); end
+
+    # Whether +api+ or a subclass has an instance other than its base instance.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:410
+    def built?(api = T.unsafe(nil)); end
+
+    # pkg:gem/grape#lib/grape/api.rb:370
+    def configuration_copy; end
+
+    # Keeps a step the base instance left out, or whose block it answered
+    # unevaluated, for the APIs that subclass this one (see
+    # {.deferred_steps}), and has this API served from another instance (see
+    # {.served_instance}).
+    #
+    # pkg:gem/grape#lib/grape/api.rb:591
+    def defer(response = T.unsafe(nil), **step); end
+
+    # pkg:gem/grape#lib/grape/api.rb:599
+    def discard_served_subclasses(api = T.unsafe(nil)); end
+
+    # pkg:gem/grape#lib/grape/api.rb:623
     def evaluate_arguments(configuration, *args); end
+
+    # The options of a mount as +evaluated+, with their +with:+ less the keys
+    # read from a configuration that does not hold them. Passed as +nil+,
+    # they would replace what the mounted API was configured with (see
+    # {.configure}). A key the configuration holds is passed, +nil+ included.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:580
+    def forwarded(configuration, options, evaluated); end
 
     # When inherited, will create a list of all instances (times the API was mounted)
     # It will listen to the setup required to mount that endpoint, and replicate it on any new instance
     #
-    # pkg:gem/grape#lib/grape/api.rb:117
+    # pkg:gem/grape#lib/grape/api.rb:455
     def inherited(api); end
+
+    # @return [Array] what the Grape::API::Instance that +instance+ ends up
+    #   in mounted, and that Instance, which is nil when there is none.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:399
+    def instance_mount_of(instance); end
+
+    # The replay runs the API's +params+ blocks, whose +use+ looks its name
+    # up there and then, before +mount+ hands the instance the settings of
+    # the scope it is mounted in (see DSL::Mounting#mounted_setting). Until
+    # then, that scope's named params sit between the instance and what it
+    # inherits from its superclass, less the names the superclass defines,
+    # which resolve as they did. Only the named params: the rest, such as a
+    # +route_param+'s type, reaches the mounted routes when they are mounted.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:444
+    def lend_named_params(instance, named_params); end
+
+    # Answers what the base instance does and this API has no copy of (see
+    # {.override_all_methods!}): a method this API overrides, when the
+    # override calls +super+, and one Grape::API::Instance gained since this
+    # API was defined. The call is recorded as a copy records it. Without
+    # that, no mount has what it declares.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:476
+    def method_missing(name, *args, **kwargs, &block); end
+
+    # pkg:gem/grape#lib/grape/api.rb:427
+    def mounting_apis(instance); end
+
+    # pkg:gem/grape#lib/grape/api.rb:414
+    def rebuild_configured(api = T.unsafe(nil)); end
+
+    # Records a call as a step of the set up. A read (see SETTING_READERS and
+    # KEYED_SETTING_READERS) is answered by the last instance, which is where
+    # add_setup takes its answer from, without being recorded.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:490
+    def record_call(method, args, kwargs, block); end
 
     # Updating all previously mounted classes in the case that new methods have been executed.
     #
-    # pkg:gem/grape#lib/grape/api.rb:145
+    # pkg:gem/grape#lib/grape/api.rb:543
     def refresh_mount_step; end
+
+    # A subclass of +api+ mounted before this step holds a copy of what
+    # +api+ declared up to its mount (see Grape::API::Instance.superclass_settings_onto).
+    # Served directly, the subclass would see the step; mounted, it would
+    # not, so each of its mounts, and of its own subclasses, copies again.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:518
+    def refresh_mounted_subclasses(api = T.unsafe(nil)); end
+
+    # Runs what the superclasses' base instances left out (see
+    # {.deferred_steps}), before this API's own setup. Not on this API's own
+    # base instance, which is the one being built while there is none yet:
+    # it has no configuration to run them with either.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:279
+    def replay_inherited_deferred_steps_on(instance); end
+
+    # A step the base instance left out (see .defer) reaches a subclass of
+    # +api+ as the subclass is mounted (see .replay_inherited_deferred_steps_on).
+    # A mount built before the step would go without it, so each mount of a
+    # subclass, and of its own subclasses, runs it now, where it would have
+    # run, unless an API it is mounted in inherits from this one too: the
+    # step reaches it from there.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:531
+    def replay_on_mounted_subclasses(step, api = T.unsafe(nil)); end
 
     # Replays the set up to produce an API as defined in this class, can be called
     # on classes that inherit from Grape::API
     #
-    # pkg:gem/grape#lib/grape/api.rb:126
+    # pkg:gem/grape#lib/grape/api.rb:465
     def replay_setup_on(instance); end
 
-    # pkg:gem/grape#lib/grape/api.rb:157
+    # pkg:gem/grape#lib/grape/api.rb:555
     def replay_step_on(instance, method:, args:, kwargs:, block:); end
 
-    # pkg:gem/grape#lib/grape/api.rb:169
+    # The base instance, unless serving it would leave something out: a
+    # step it did not run (see {.mark_deferred}), or a block that read the
+    # configuration before it held what it holds now, however it was set.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:296
+    def resolve_served_instance; end
+
+    # pkg:gem/grape#lib/grape/api.rb:483
+    def respond_to_missing?(name, *); end
+
+    # pkg:gem/grape#lib/grape/api.rb:315
+    def serve_base_instance?; end
+
+    # pkg:gem/grape#lib/grape/api.rb:606
     def setting_read?(method, args, kwargs, block); end
 
     # Skips steps that contain arguments to be lazily executed (on re-mount time)
     #
-    # pkg:gem/grape#lib/grape/api.rb:174
+    # pkg:gem/grape#lib/grape/api.rb:614
     def skip_immediate_run?(instance, args, kwargs); end
+
+    # The arguments of a step, with what they read from +configuration+.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:567
+    def step_arguments(configuration, method, args, kwargs); end
+
+    # No lock while only base instances exist: a build that autoloads this class holds it.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:375
+    def under_served_lock(&); end
+
+    # A mount counts for as long as it is alive, which it is while anything
+    # can serve it: {.instances} does not keep it.
+    #
+    # @return [Grape::Exceptions::ConfigureAfterInstanceMount, nil] for the
+    #   first Grape::API::Instance found to hold a mount of +api+ or a subclass.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:386
+    def unrebuildable_mount_error(api = T.unsafe(nil)); end
+
+    # Runs the block, which writes to the configuration, then applies what
+    # it wrote, also when it raises.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:333
+    def write_configuration; end
+
+    # Runs <tt>configuration[key] = value</tt>, given as a block. A
+    # Grape::API::Instance has no setup recorded, so {.rebuild_configured}
+    # cannot rebuild it: the write would leave it serving the API as it was
+    # mounted, perhaps without an access control. Refused here, the write
+    # changes nothing.
+    #
+    # pkg:gem/grape#lib/grape/api.rb:324
+    def write_configuration_key(&); end
   end
 end
 
-# pkg:gem/grape#lib/grape/api.rb:31
+# pkg:gem/grape#lib/grape/api.rb:41
 class Grape::API::Boolean; end
 
-# pkg:gem/grape#lib/grape/api.rb:29
+# pkg:gem/grape#lib/grape/api.rb:39
 Grape::API::Helpers = Grape::DSL::Helpers::BaseHelper
 
 # The API Instance class, is the engine behind Grape::API. Each class that inherits
@@ -210,12 +458,12 @@ class Grape::API::Instance
   # Builds the routes from the defined endpoints, effectively compiling
   # this API into a usable form.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:106
+  # pkg:gem/grape#lib/grape/api/instance.rb:239
   def initialize; end
 
   # Handle a request. See Rack documentation for what `env` is.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:125
+  # pkg:gem/grape#lib/grape/api/instance.rb:263
   def call(env); end
 
   # Some requests may return a HTTP 404 error if grape cannot find a matching
@@ -232,10 +480,10 @@ class Grape::API::Instance
   # were compiled and frozen from -- changing those has to go through
   # +change!+, which discards this instance.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:157
+  # pkg:gem/grape#lib/grape/api/instance.rb:295
   def cascade?; end
 
-  # pkg:gem/grape#lib/grape/api/instance.rb:102
+  # pkg:gem/grape#lib/grape/api/instance.rb:235
   def router; end
 
   private
@@ -245,22 +493,22 @@ class Grape::API::Instance
   # will return an HTTP 405 response for any HTTP method that the resource
   # cannot handle.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:169
+  # pkg:gem/grape#lib/grape/api/instance.rb:307
   def add_head_not_allowed_methods_and_options_methods; end
 
   # The methods +routes+ answer, with HEAD alongside GET unless the API
   # declared +do_not_route_head!+.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:204
+  # pkg:gem/grape#lib/grape/api/instance.rb:342
   def allowed_methods_for(routes, setting); end
 
-  # The greedy route answering 405 and auto-OPTIONS for the path +routes+
+  # The route answering 405 and auto-OPTIONS for the path +routes+
   # share. Most of the configuration is taken from the last endpoint.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:191
-  def associate_greedy_route(routes, setting); end
+  # pkg:gem/grape#lib/grape/api/instance.rb:329
+  def associate_allowed_methods_route(routes, setting); end
 
-  # pkg:gem/grape#lib/grape/api/instance.rb:177
+  # pkg:gem/grape#lib/grape/api/instance.rb:315
   def collect_route_config_per_pattern(all_routes); end
 
   # +lint!+ declared at the top of this API, or Grape.config.lint: one
@@ -271,17 +519,17 @@ class Grape::API::Instance
   # breaks a middleware that calls +to_ary+ on the body, as Rack::ETag does.
   # Called once, from the constructor.
   #
-  # pkg:gem/grape#lib/grape/api/instance.rb:218
+  # pkg:gem/grape#lib/grape/api/instance.rb:356
   def lint?; end
 
   class << self
     # pkg:gem/grape#lib/grape/api/instance.rb:32
     def base; end
 
-    # pkg:gem/grape#lib/grape/api/instance.rb:34
+    # pkg:gem/grape#lib/grape/api/instance.rb:40
     def base=(grape_api); end
 
-    # pkg:gem/grape#lib/grape/api/instance.rb:39
+    # pkg:gem/grape#lib/grape/api/instance.rb:45
     def base_instance?; end
 
     # This is the interface point between Rack and Grape; it accepts a request
@@ -289,19 +537,21 @@ class Grape::API::Instance
     # the headers, and the body. See [the rack specification]
     # (http://www.rubydoc.info/github/rack/rack/master/file/SPEC) for more.
     #
-    # pkg:gem/grape#lib/grape/api/instance.rb:58
+    # pkg:gem/grape#lib/grape/api/instance.rb:65
     def call(env); end
 
     # Wipe the compiled API so we can recompile after changes were made.
+    # The application may hold what was compiled, so it is kept, weakly,
+    # for {.retire_compiled!} to reach.
     #
-    # pkg:gem/grape#lib/grape/api/instance.rb:75
+    # pkg:gem/grape#lib/grape/api/instance.rb:95
     def change!; end
 
     # Returns the compiled instance, so callers serve the one they
     # compiled rather than re-reading @instance — +change!+ can nil it
     # between the two reads (see #call / #recognize_path).
     #
-    # pkg:gem/grape#lib/grape/api/instance.rb:65
+    # pkg:gem/grape#lib/grape/api/instance.rb:72
     def compile!; end
 
     # pkg:gem/grape#lib/grape/api/instance.rb:26
@@ -310,33 +560,142 @@ class Grape::API::Instance
     # pkg:gem/grape#lib/grape/api/instance.rb:26
     def configuration=(_arg0); end
 
+    # Compiles the API and loads I18n's translations, which its first
+    # request and its first error response would otherwise do. Meant for
+    # boot, once the application's locale files are on +I18n.load_path+.
+    #
+    # @example
+    #   Twitter::API.eager_load!
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:82
+    def eager_load!; end
+
+    # The API this instance was built to be mounted in, set before its
+    # setup is replayed (see Grape::API.mount_instance), so that an API
+    # mounted during that replay already knows every API it ends up in.
+    # nil for an API's base instance.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:38
+    def mounted_in; end
+
+    # The API this instance was built to be mounted in, set before its
+    # setup is replayed (see Grape::API.mount_instance), so that an API
+    # mounted during that replay already knows every API it ends up in.
+    # nil for an API's base instance.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:38
+    def mounted_in=(_arg0); end
+
     # see Grape::Router#recognize_path
     #
-    # pkg:gem/grape#lib/grape/api/instance.rb:70
+    # pkg:gem/grape#lib/grape/api/instance.rb:88
     def recognize_path(path); end
+
+    # Copies again what the superclass declares, which this instance took
+    # as it stood at the mount (see .superclass_settings_onto). Called by
+    # Grape::API.add_setup when the superclass declares something after
+    # the mount, so that it reaches the mounted API as it reaches the API
+    # served directly. Does nothing on an instance that was never mounted.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:115
+    def refresh_superclass_settings; end
 
     # Clears all defined routes, endpoints, etc., on this API.
     #
-    # pkg:gem/grape#lib/grape/api/instance.rb:48
+    # pkg:gem/grape#lib/grape/api/instance.rb:55
     def reset!; end
+
+    # Has what this API compiled, which the application may hold, serve
+    # the API it was built for from now on (see Grape::API::ServedByApi).
+    # Called when another instance takes over serving that API. A frozen
+    # object cannot follow, and stays as it was compiled.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:104
+    def retire_compiled!; end
 
     # pkg:gem/grape#lib/grape/api/instance.rb:28
     def to_s; end
 
     protected
 
-    # pkg:gem/grape#lib/grape/api/instance.rb:81
+    # pkg:gem/grape#lib/grape/api/instance.rb:121
     def inherit_settings(other_settings); end
 
     private
 
-    # pkg:gem/grape#lib/grape/api/instance.rb:96
+    # The lock is re-entrant. Without this, a middleware +initialize+ that calls its own API recurses.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:138
+    def compile; end
+
+    # pkg:gem/grape#lib/grape/api/instance.rb:209
+    def copy_settings_onto(setting, stop, root); end
+
+    # Runs the block with the DSL writing where what the superclass declares
+    # reaches this instance: its top-level setting, below the copy of the
+    # superclass's settings (see .superclass_settings_onto) and above the
+    # scope its own routes were declared in, which go through it from
+    # there. A subclass keeps what its superclass declares, not its routes
+    # (see .inherited), so the routes, mounts and params the block declares
+    # are dropped.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:179
+    def declare_as_superclass; end
+
+    # pkg:gem/grape#lib/grape/api/instance.rb:217
     def inherited(subclass); end
+
+    # A Simple backend is loaded the way its first lookup loads it: its
+    # +eager_load!+ would also make every later +I18n.reload!+ load at
+    # once, and raises on a LazyLoadable backend set to +lazy_load+. Any
+    # other backend is eager loaded if it can be, or left to its first
+    # lookup.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:227
+    def load_i18n_translations; end
+
+    # The base instance of each API this one is mounted in. An API that is
+    # mounted or configured runs on an instance of its own, a sibling of
+    # the base instance its subclasses inherit from, so comparing that one
+    # would miss that an API mounts its own subclass. A bare
+    # Grape::API::Instance has no API behind it, and stands for itself.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:199
+    def mounting_apis; end
+
+    # A mounted API inherits what its superclass declares, then what the
+    # scope it is mounted in does. Inheriting that scope alone dropped
+    # everything the superclass declared: helpers, filters, middleware,
+    # rescue_from, prefix, format. The superclass's settings are shared
+    # with its other subclasses and mounts, so they are copied onto the
+    # scope rather than re-parented, as they stand at the mount, and again
+    # whenever the superclass declares something afterwards (see
+    # .refresh_superclass_settings). The copy stops at a
+    # superclass that an API this one is mounted in, however far out, also
+    # inherits from: what that one declares already reaches it from there,
+    # and would otherwise apply twice. Only classes can be the shared
+    # superclass: a module prepended to one, such as an APM's
+    # instrumentation, is among the ancestors too, holds no settings, and
+    # every subclass is <= it.
+    #
+    # pkg:gem/grape#lib/grape/api/instance.rb:163
+    def superclass_settings_onto(mounted_scope); end
   end
 end
 
 # pkg:gem/grape#lib/grape/api/instance.rb:23
 Grape::API::Instance::Boolean = Grape::API::Boolean
+
+# DSL methods that read the setting named by their key when given nothing
+# else, and are answered unrecorded like SETTING_READERS.
+#
+# pkg:gem/grape#lib/grape/api.rb:37
+Grape::API::KEYED_SETTING_READERS = T.let(T.unsafe(nil), Array)
+
+# The steps that mount an API, whose +with:+ is forwarded (see {.forwarded}).
+#
+# pkg:gem/grape#lib/grape/api.rb:33
+Grape::API::MOUNT_STEPS = T.let(T.unsafe(nil), Array)
 
 # Class methods that we want to call on the API rather than on the API object.
 # +inherit_settings+ is protected on the base instance, and +.methods+ answers
@@ -355,14 +714,28 @@ Grape::API::NON_OVERRIDABLE = T.let(T.unsafe(nil), Array)
 # request recompile it. +helpers+ is left out: called bare it includes the
 # helpers in scope and calls +change!+ itself.
 #
-# pkg:gem/grape#lib/grape/api.rb:24
+# pkg:gem/grape#lib/grape/api.rb:27
 Grape::API::SETTING_READERS = T.let(T.unsafe(nil), Array)
+
+# Serves the API as it stands, not as this object was compiled. Extended
+# onto what {Grape::API.new} returns, and onto a compiled object when
+# another instance takes over serving its API, as after a write to the
+# configuration that turns an access control on.
+#
+# pkg:gem/grape#lib/grape/api.rb:47
+module Grape::API::ServedByApi
+  # Not through the API's +call+: an application can define its own, which
+  # may be what runs this object.
+  #
+  # pkg:gem/grape#lib/grape/api.rb:50
+  def call(env); end
+end
 
 # pkg:gem/grape#lib/grape/content_types.rb:4
 module Grape::ContentTypes
   private
 
-  # pkg:gem/grape#lib/grape/content_types.rb:29
+  # pkg:gem/grape#lib/grape/content_types.rb:33
   def content_types_for(from_settings); end
 
   # Every format under both spellings in one plain Hash, so a lookup is a
@@ -375,7 +748,7 @@ module Grape::ContentTypes
   # so a middleware constructed directly with String keys still answers to
   # either spelling, as the indifferent hash did.
   #
-  # pkg:gem/grape#lib/grape/content_types.rb:54
+  # pkg:gem/grape#lib/grape/content_types.rb:58
   def lookup_for(from_settings); end
 
   # The media type of a content-type header: the part before any `;`
@@ -384,7 +757,7 @@ module Grape::ContentTypes
   # nil content type. Skips the split (and its allocation) when there are no
   # parameters, which is the common case.
   #
-  # pkg:gem/grape#lib/grape/content_types.rb:63
+  # pkg:gem/grape#lib/grape/content_types.rb:67
   def media_type(content_type); end
 
   # Identity rather than +==+ for the defaults, and the pairs rather than
@@ -394,11 +767,11 @@ module Grape::ContentTypes
   # registry built with a set of content types fixed that order for every
   # later one declaring the same set in another order.
   #
-  # pkg:gem/grape#lib/grape/content_types.rb:39
+  # pkg:gem/grape#lib/grape/content_types.rb:43
   def mime_types_for(from_settings); end
 
   class << self
-    # pkg:gem/grape#lib/grape/content_types.rb:29
+    # pkg:gem/grape#lib/grape/content_types.rb:33
     def content_types_for(from_settings); end
 
     # Every format under both spellings in one plain Hash, so a lookup is a
@@ -411,7 +784,7 @@ module Grape::ContentTypes
     # so a middleware constructed directly with String keys still answers to
     # either spelling, as the indifferent hash did.
     #
-    # pkg:gem/grape#lib/grape/content_types.rb:54
+    # pkg:gem/grape#lib/grape/content_types.rb:58
     def lookup_for(from_settings); end
 
     # The media type of a content-type header: the part before any `;`
@@ -420,7 +793,7 @@ module Grape::ContentTypes
     # nil content type. Skips the split (and its allocation) when there are no
     # parameters, which is the common case.
     #
-    # pkg:gem/grape#lib/grape/content_types.rb:63
+    # pkg:gem/grape#lib/grape/content_types.rb:67
     def media_type(content_type); end
 
     # Identity rather than +==+ for the defaults, and the pairs rather than
@@ -430,7 +803,7 @@ module Grape::ContentTypes
     # registry built with a set of content types fixed that order for every
     # later one declaring the same set in another order.
     #
-    # pkg:gem/grape#lib/grape/content_types.rb:39
+    # pkg:gem/grape#lib/grape/content_types.rb:43
     def mime_types_for(from_settings); end
   end
 end
@@ -440,6 +813,12 @@ end
 # pkg:gem/grape#lib/grape/content_types.rb:8
 Grape::ContentTypes::DEFAULTS = T.let(T.unsafe(nil), Hash)
 
+# What an API that declares no content types serves when Grape's XML
+# formatter cannot load the builder gem (see Grape::Formatter::Xml.renders?).
+#
+# pkg:gem/grape#lib/grape/content_types.rb:20
+Grape::ContentTypes::DEFAULTS_WITHOUT_XML = T.let(T.unsafe(nil), Hash)
+
 # Formats known by more than one name. A request naming one of them -- by
 # extension, +?format=+ or +default_format+ -- is served under whichever
 # the API declared, so declaring +:md+ answers +.markdown+ too, through
@@ -447,12 +826,12 @@ Grape::ContentTypes::DEFAULTS = T.let(T.unsafe(nil), Hash)
 # spellings are keys: an extension arrives as a String, +default_format+
 # as a Symbol.
 #
-# pkg:gem/grape#lib/grape/content_types.rb:24
+# pkg:gem/grape#lib/grape/content_types.rb:28
 Grape::ContentTypes::FORMAT_SYNONYMS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/grape#lib/grape/content_types.rb:91
+# pkg:gem/grape#lib/grape/content_types.rb:95
 class Grape::ContentTypes::LookupCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/content_types.rb:92
+  # pkg:gem/grape#lib/grape/content_types.rb:96
   def initialize; end
 end
 
@@ -471,9 +850,9 @@ Grape::ContentTypes::MIME_TYPES = T.let(T.unsafe(nil), Hash)
 # and mutating a live key would corrupt a cache that is now shared
 # process-wide.
 #
-# pkg:gem/grape#lib/grape/content_types.rb:82
+# pkg:gem/grape#lib/grape/content_types.rb:86
 class Grape::ContentTypes::MimeTypesCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/content_types.rb:83
+  # pkg:gem/grape#lib/grape/content_types.rb:87
   def initialize; end
 end
 
@@ -513,7 +892,7 @@ end
 # pkg:gem/grape#lib/grape/cookies.rb:7
 Grape::Cookies::DELETED_COOKIES_ATTRS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/grape#lib/grape/api.rb:29
+# pkg:gem/grape#lib/grape/api.rb:39
 module Grape::DSL; end
 
 # pkg:gem/grape#lib/grape/dsl/callbacks.rb:5
@@ -657,12 +1036,16 @@ module Grape::DSL::Entity
   # The +Entity+ constant of the nearest of +klass+'s ancestors defining
   # one, when it can represent.
   #
-  # pkg:gem/grape#lib/grape/dsl/entity.rb:100
+  # pkg:gem/grape#lib/grape/dsl/entity.rb:109
   def conventional_entity_for(klass); end
 
   # The class standing in for a collection or wrapper: ActiveRecord::Relation
   # and the like expose #klass, anything else falls back to the class of its
-  # first element.
+  # first element. A single object with a +klass+ association answers an
+  # instance there, not a Class, so only a Module is trusted. When #klass
+  # answers nil or an instance, stop there rather than falling back to
+  # #first: on a relation #first is a query, and a single Enumerable object
+  # would otherwise be presented with its elements' entity.
   #
   # Consulted only once the object's own class has come up empty, because
   # both tests are duck-typed and plenty of single objects answer them —
@@ -675,14 +1058,14 @@ module Grape::DSL::Entity
   # @param object [Object] the object to represent.
   # @return [Class, nil]
   #
-  # pkg:gem/grape#lib/grape/dsl/entity.rb:78
+  # pkg:gem/grape#lib/grape/dsl/entity.rb:82
   def element_class(object); end
 
   # @param klass [Class, nil] the class to look an entity up for.
   # @param representations [Hash, nil] the +represent+ registrations in scope.
   # @return [Class, nil] the registered or conventionally named entity.
   #
-  # pkg:gem/grape#lib/grape/dsl/entity.rb:87
+  # pkg:gem/grape#lib/grape/dsl/entity.rb:96
   def entity_for_class(klass, representations); end
 
   # The embeds go straight into the call: collected into a Hash of their
@@ -693,7 +1076,7 @@ module Grape::DSL::Entity
   # @param options [Hash] additional options forwarded to the entity's `represent` call.
   # @return the representation of the given object as done through the given entity_class.
   #
-  # pkg:gem/grape#lib/grape/dsl/entity.rb:115
+  # pkg:gem/grape#lib/grape/dsl/entity.rb:124
   def entity_representation_for(entity_class, object, options); end
 
   # +representation+ merged into the body an earlier +present+ set: under
@@ -1021,13 +1404,30 @@ module Grape::DSL::Mounting
   # in two namespaces, is two mounts, and refreshing one must leave the
   # other in place.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:86
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:105
   def drop_endpoints_mounted_for(mounts); end
 
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:135
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:154
   def evaluate_as_instance_with_configuration(block, lazy: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:119
+  # The base instance leaves a +mounted+ or +given+ block for a mount to
+  # run. Its API is then served from an instance that runs it (see
+  # Grape::API.served_instance), whether the block was declared at class
+  # level or inside a +namespace+, which the API does not record.
+  #
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:173
+  def leave_to_mount(lazy_block); end
+
+  # The scope a Grape API is mounted in, as the API sees it. In a namespace,
+  # a Util::MountScope, so that what the namespace declares below the mount
+  # reaches it too. At the top level, a point-in-time copy: the API is
+  # mounted again after each later declaration (see
+  # Grape::API.refresh_mount_step), so the copy never falls behind.
+  #
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:72
+  def mount_scope; end
+
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:138
   def mounted_at?(endpoint, app, paths, namespace); end
 
   # The settings the endpoint mounting +app+ at +path+ is built with. Past
@@ -1035,8 +1435,16 @@ module Grape::DSL::Mounting
   # Grape::API::Instance (vs. a bare Rack app): it inherits this API's
   # settings and is built from its own.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:49
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:57
   def mounted_setting(app, path); end
+
+  # An instance of the Grape::API +app+ built for this mount, with its
+  # +with:+ configuration and this scope's named params, which its +use+
+  # can find (see Grape::API.mount_instance), and this API as the one it
+  # is mounted in (see Grape::API::Instance.mounted_in).
+  #
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:49
+  def new_mount_instance(app, mount_opts); end
 
   # A bare app mounts at the root. The test is +Hash+ rather than
   # +respond_to?(:each_pair)+ because a Struct or an OpenStruct answers that
@@ -1044,7 +1452,7 @@ module Grape::DSL::Mounting
   # member names. Reading one as a mapping would silently mount nonsense
   # instead of mounting the app itself.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:115
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:134
   def normalize_mounts(mounts); end
 
   # Re-mount +mounts+, replacing any endpoint already mounted for the same
@@ -1059,7 +1467,7 @@ module Grape::DSL::Mounting
   # specific methods, where moving them would change which of two
   # routes on the same path answers.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:70
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:89
   def refresh_mounted_api(mounts, opts = T.unsafe(nil)); end
 
   # A Grape API keeps every instance +mount+ builds for it, so that steps
@@ -1068,7 +1476,7 @@ module Grape::DSL::Mounting
   # of it, and of the instances built for the APIs mounted inside it.
   # Otherwise every refresh left another copy of each mounted API behind.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:103
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:122
   def release_mount_instance(mounted); end
 
   # Two mounts refer to the same app when they share the same base Grape
@@ -1078,7 +1486,7 @@ module Grape::DSL::Mounting
   # Plain Rack apps have no base and are mounted as-is, so they fall back
   # to object identity.
   #
-  # pkg:gem/grape#lib/grape/dsl/mounting.rb:129
+  # pkg:gem/grape#lib/grape/dsl/mounting.rb:148
   def same_mounted_app?(mounted, app); end
 end
 
@@ -1088,10 +1496,10 @@ end
 #
 # pkg:gem/grape#lib/grape/dsl/parameters.rb:8
 module Grape::DSL::Parameters
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:145
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:150
   def all_or_none_of(*attrs, message: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:145
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:150
   def at_least_one_of(*attrs, message: T.unsafe(nil)); end
 
   # Set the builder used to build the request.params.
@@ -1119,10 +1527,10 @@ module Grape::DSL::Parameters
   # block yet.
   # @return [Boolean] whether the parameter has been defined
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:168
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:174
   def declared_param?(param); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:145
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:150
   def exactly_one_of(*attrs, message: T.unsafe(nil)); end
 
   # Define a block of validations which should be applied if and only if
@@ -1133,22 +1541,22 @@ module Grape::DSL::Parameters
   #   defined in this scope yet
   # @yield a parameter definition DSL
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:157
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:162
   def given(*attrs, &); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:178
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:185
   def group(*attrs, using: T.unsafe(nil), except: T.unsafe(nil), as: T.unsafe(nil), **opts, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:68
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:73
   def includes(*names, **options); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:145
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:150
   def mutually_exclusive(*attrs, message: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:130
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:135
   def optional(*attrs, using: T.unsafe(nil), except: T.unsafe(nil), as: T.unsafe(nil), **opts, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:130
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:135
   def requires(*attrs, using: T.unsafe(nil), except: T.unsafe(nil), as: T.unsafe(nil), **opts, &block); end
 
   # Include reusable params rules among current.
@@ -1176,14 +1584,14 @@ module Grape::DSL::Parameters
   # pkg:gem/grape#lib/grape/dsl/parameters.rb:51
   def use(*names, **options); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:67
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:72
   def use_scope(*names, **options); end
 
   # Define common settings for one or more parameters
   # @param (see #requires)
   # @option (see #requires)
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:140
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:145
   def with(**opts, &); end
 
   private
@@ -1196,28 +1604,40 @@ module Grape::DSL::Parameters
   # other bucket", while +optional+ has no other bucket — +:all+ ignores
   # +except+ and +:none+ uses it to drop fields entirely.
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:189
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:196
   def declare(attrs, opts, required:, using:, except:, as:, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:228
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:235
   def first_hash_key_or_param(parameter); end
 
   # A trailing positional options Hash (deprecated): since Ruby 3 keyword
   # separation it lands in the splat and would be read as a parameter name.
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:216
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:223
   def legacy_options?(args); end
+
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:248
+  def param_name(name); end
+
+  # Every params builder finds a param by a Symbol, and +build_with :hash+
+  # only by a Symbol: a name declared as a String found nothing there. So
+  # a String name becomes a Symbol. Anything else is left as it is: a name
+  # read from +configuration+ is nil until the API is mounted with one. A
+  # +given+ may map a name to a Proc.
+  #
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:244
+  def param_names(attrs); end
 
   # Re-invokes +method_name+ with the trailing Hash splatted as keyword
   # arguments, so Ruby routes its keys to the same place they would have
   # reached had the caller omitted the braces.
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:223
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:230
   def redispatch_legacy_options(method_name, args, opts, &); end
 
   # +opts+ over the options of the +with+ blocks enclosing the declaration.
   #
-  # pkg:gem/grape#lib/grape/dsl/parameters.rb:210
+  # pkg:gem/grape#lib/grape/dsl/parameters.rb:217
   def with_group_options(opts); end
 end
 
@@ -1385,6 +1805,13 @@ class Grape::DSL::RescueOptions < ::Data
     # pkg:gem/grape#lib/grape/dsl/rescue_options.rb:19
     def [](*_arg0); end
 
+    # Every +rescue_from+ records one, and every endpoint of an API that
+    # called none gets the defaults, yet only a handful of them differ:
+    # each is built once and shared by everything that asks for it.
+    #
+    # pkg:gem/grape#lib/grape/dsl/rescue_options.rb:29
+    def for(*, **, &); end
+
     # pkg:gem/grape#lib/grape/dsl/rescue_options.rb:19
     def inspect; end
 
@@ -1396,41 +1823,45 @@ class Grape::DSL::RescueOptions < ::Data
   end
 end
 
+# pkg:gem/grape#lib/grape/dsl/rescue_options.rb:31
+class Grape::DSL::RescueOptions::Cache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/dsl/rescue_options.rb:32
+  def initialize; end
+end
+
 # pkg:gem/grape#lib/grape/dsl/routing.rb:5
 module Grape::DSL::Routing
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:23
+  extend ::Forwardable
+
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:36
   def build_with(build_with); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def delete(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:41
-  def do_not_document!; end
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:19
+  def do_not_document!(*, **, &); end
 
-  # Do not route HEAD requests to GET requests automatically.
-  #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:28
-  def do_not_route_head!; end
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:19
+  def do_not_route_head!(*, **, &); end
 
-  # Do not automatically route OPTIONS.
-  #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:33
-  def do_not_route_options!; end
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:19
+  def do_not_route_options!(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:6
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:8
   def endpoints; end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def get(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:116
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:111
   def group(space = T.unsafe(nil), requirements: T.unsafe(nil), **, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def head(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:37
-  def lint!; end
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:19
+  def lint!(*, **, &); end
 
   # Declare a "namespace", which prefixes all subordinate routes with its
   # name. Any endpoints within a namespace, group, resource or segment,
@@ -1445,33 +1876,33 @@ module Grape::DSL::Routing
   #       end
   #     end
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:104
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:99
   def namespace(space = T.unsafe(nil), requirements: T.unsafe(nil), **, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def options(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def patch(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def post(path = T.unsafe(nil), **options, &block); end
 
   # Define a root URL prefix for your entire API.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:9
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:22
   def prefix(prefix = T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def put(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:87
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:82
   def query(path = T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:117
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:112
   def resource(space = T.unsafe(nil), requirements: T.unsafe(nil), **, &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:118
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:113
   def resources(space = T.unsafe(nil), requirements: T.unsafe(nil), **, &block); end
 
   # Defines a route that will be recognized
@@ -1490,7 +1921,7 @@ module Grape::DSL::Routing
   #     end
   #   end
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:60
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:55
   def route(methods, paths = T.unsafe(nil), requirements: T.unsafe(nil), anchor: T.unsafe(nil), **route_options, &); end
 
   # This method allows you to quickly define a parameter route segment
@@ -1500,12 +1931,12 @@ module Grape::DSL::Routing
   # @param requirements [Regexp, Class, Symbol] The constraint the parameter must meet.
   # @param type [Class] Declares the parameter with this type.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:132
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:127
   def route_param(param, requirements: T.unsafe(nil), type: T.unsafe(nil), **, &); end
 
   # An array of API routes.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:122
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:117
   def routes; end
 
   # Create a scope without affecting the URL.
@@ -1513,46 +1944,57 @@ module Grape::DSL::Routing
   # @param _name [Symbol] Purely placebo, just allows to name the scope to
   # make the code more readable.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:19
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:32
   def scope(_name = T.unsafe(nil), &block); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:119
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:114
   def segment(space = T.unsafe(nil), requirements: T.unsafe(nil), **, &block); end
 
   private
+
+  # Declaring a route again adds no endpoint (#988). Comparing the new one
+  # with every endpoint made defining an API quadratic, so it is compared
+  # only with those sharing what two equal endpoints must: the path, and
+  # the namespaces declared within this API. The namespaces above it stay
+  # out of the key, as mounting the API adds them to every endpoint it
+  # already has. A mount's endpoint holds its app, so it never equals a
+  # route's and is not indexed.
+  #
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:178
+  def add_endpoint(endpoint); end
 
   # Execute first the provided block, then each of the
   # block passed in. Allows for simple 'before' setups
   # of settings stack pushes.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:189
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:201
   def nest(*blocks, &block); end
 
   # Compose a route's params: the declared params (+params do … end+) deep-merged
   # with any documented alongside +desc ..., params:+ (+description_params+).
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:160
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:155
   def prepare_params(description_params); end
 
   # The route's description (+desc+) less its +params+, with any custom
   # +route_options+ deep-merged over it.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:169
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:164
   def prepare_route_options(description, route_options); end
 
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:182
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:193
   def reset_endpoints!; end
 
   # Remove all defined routes.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:177
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:188
   def reset_routes!; end
 
   # Requirements are keyed by param name and merged across namespaces, so
   # anything else has nothing to attach to. Rejected here rather than at
   # the merge, which runs on the first request that builds the routes.
   #
-  # pkg:gem/grape#lib/grape/dsl/routing.rb:152
+  # pkg:gem/grape#lib/grape/dsl/routing.rb:147
   def validate_requirements!(requirements); end
 end
 
@@ -1591,11 +2033,11 @@ module Grape::DSL::Settings
 
   private
 
-  # pkg:gem/grape#lib/grape/dsl/settings.rb:66
+  # pkg:gem/grape#lib/grape/dsl/settings.rb:63
   def get_or_set(setting, key, value); end
 
   # Execute the block within a context where our inheritable settings are forked
-  # to a new child scope.
+  # to a new child scope (see Grape::Util::InheritableSetting#nest).
   #
   # pkg:gem/grape#lib/grape/dsl/settings.rb:51
   def within_namespace; end
@@ -1726,7 +2168,8 @@ module Grape::DSL::Versioning
   #     end
   #   end
   #
-  # @param args [Array<String, Symbol>] one or more version identifiers.
+  # @param args [Array<String, Symbol, Integer, Array>] one or more versions,
+  #   or Arrays of them.
   # @param using [Symbol] versioning strategy — one of +:path+ (default),
   #   +:header+, +:param+, or +:accept_version_header+.
   # @param cascade [Boolean] forward to subsequent routes via the
@@ -1742,22 +2185,196 @@ module Grape::DSL::Versioning
   # @return [String, nil] the most recently declared version.
   # @raise [Grape::Exceptions::MissingVendorOption] when +using: :header+
   #   is supplied without a +:vendor+.
+  # @raise [ArgumentError] when no version is given, or one is not a
+  #   non-empty String, Symbol or Integer, such as options given as a
+  #   positional Hash rather than as keyword arguments.
   #
-  # pkg:gem/grape#lib/grape/dsl/versioning.rb:59
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:63
   def version(*args, using: T.unsafe(nil), cascade: T.unsafe(nil), parameter: T.unsafe(nil), strict: T.unsafe(nil), vendor: T.unsafe(nil), &block); end
 
   # @return array of defined versions
   #
-  # pkg:gem/grape#lib/grape/dsl/versioning.rb:80
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:84
   def versions; end
 
   private
 
-  # pkg:gem/grape#lib/grape/dsl/versioning.rb:92
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:118
   def apply_version(versions, options); end
 
-  # pkg:gem/grape#lib/grape/dsl/versioning.rb:86
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:112
   def build_version_options(using:, vendor:, **); end
+
+  # Every strategy matches a version as a String, in a path segment, a
+  # media type or a parameter. Since Ruby 3 a braced options Hash lands
+  # here rather than in the keywords; a Float drops its trailing zeros
+  # (1.10 becomes "1.1"); and nil, an empty name or any other object
+  # becomes a version no request can reach.
+  #
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:102
+  def version_name(name); end
+
+  # pkg:gem/grape#lib/grape/dsl/versioning.rb:90
+  def version_names(args); end
+end
+
+# The params an endpoint declares, as +declared+ filters a Hash by them.
+#
+# What +declared+ answers for a param depends on the request only for its
+# value. The key it is filed under -- its name, or the one +as:+ renamed it
+# to -- and the empty value it stands for when it was not passed -- an
+# Array, a Set or a Hash, after its documented type -- are settled by the
+# declaration. Both were worked out again on every call, for every param:
+# the path to the param built to look its new name up, its documented name
+# spelled out to look its type up, that type matched against the ones that
+# have an empty value. They are worked out here once, when the endpoint
+# compiles, as Validations::UndeclaredParams is.
+#
+# pkg:gem/grape#lib/grape/declared_params.rb:15
+class Grape::DeclaredParams
+  extend ::Grape::Util::FreezeOnNew
+
+  # @param declared_params [Array<Validations::ParamsScope::Attr>] the
+  #   endpoint's declared params, its namespaces' included
+  # @param own_declared_params [Array<Validations::ParamsScope::Attr>, nil]
+  #   the ones its own +params+ block declares, nil when none was
+  # @param route_params [Hash] the endpoint's documented params, by full name
+  # @param renamed_params [Hash] the names +as:+ gave, by the path of the
+  #   param they rename
+  # @param contract_key_maps [Array<Dry::Schema::KeyMap>] the keys of the
+  #   endpoint's contracts
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:44
+  def initialize(declared_params:, own_declared_params:, route_params:, renamed_params:, contract_key_maps:); end
+
+  # +all+ are the params of the endpoint and of its namespaces, +own+ the
+  # ones of the endpoint's own +params+ block, which is what
+  # +include_parent_namespaces: false+ keeps.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:33
+  def all; end
+
+  # +all+ are the params of the endpoint and of its namespaces, +own+ the
+  # ones of the endpoint's own +params+ block, which is what
+  # +include_parent_namespaces: false+ keeps.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:33
+  def contract_key_maps; end
+
+  # +all+ are the params of the endpoint and of its namespaces, +own+ the
+  # ones of the endpoint's own +params+ block, which is what
+  # +include_parent_namespaces: false+ keeps.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:33
+  def own; end
+end
+
+# Works out the Params of ParamsScope::Attrs from what the route documents
+# of them. It holds what only compiling reads, and is dropped once the
+# endpoint has compiled, so none of it stays with the DeclaredParams.
+#
+# pkg:gem/grape#lib/grape/declared_params.rb:54
+class Grape::DeclaredParams::Compiler
+  # pkg:gem/grape#lib/grape/declared_params.rb:55
+  def initialize(route_params:, renamed_params:); end
+
+  # @param attrs [Array<Validations::ParamsScope::Attr>]
+  # @return [Array<Param>]
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:64
+  def call(attrs); end
+
+  private
+
+  # +Array+ and +Array[String]+, but not the Array of types a param
+  # declared with +types:+ documents.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:120
+  def array_type?(type); end
+
+  # The params of a ParamsScope::Attr, whose key is a name, or a Hash of
+  # names to the Attrs declared under them. +parent_name+ is the enclosing
+  # param as the route documents it (+"a[b]"+) and +parent_path+ the names
+  # leading to it (+%w[a b]+), both nil at the root.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:74
+  def compile(attr, parent_name = T.unsafe(nil), parent_path = T.unsafe(nil)); end
+
+  # Spelled out only once a Hash param asks: a +desc+ documents params
+  # under whatever keys it was given, a Symbol or an Integer too.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:130
+  def documented_names; end
+
+  # Nil for a type that is not spelled as a String, which has no empty
+  # value: a +desc+ may document a param of its own with a Class, or with
+  # no Hash of details at all.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:112
+  def documented_type(full_name); end
+
+  # A Hash is only empty when no param is declared under it: one that
+  # declares some stands for a Hash of them instead, each nil or empty in
+  # turn.
+  #
+  # pkg:gem/grape#lib/grape/declared_params.rb:100
+  def empty_value_for(full_name); end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:124
+  def no_child_params?(prefix); end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:81
+  def param(name, scope, parent_name, parent_path, children = T.unsafe(nil)); end
+end
+
+# pkg:gem/grape#lib/grape/declared_params.rb:26
+Grape::DeclaredParams::EMPTY_ARRAY = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/grape#lib/grape/declared_params.rb:25
+Grape::DeclaredParams::EMPTY_HASH = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/grape#lib/grape/declared_params.rb:27
+Grape::DeclaredParams::EMPTY_SET = T.let(T.unsafe(nil), Set)
+
+# A declared param: the +name+ it is read by, the +key+ and +string_key+
+# it is filed under, the params declared under it (+children+, nil for a
+# param declared without a block), the +empty_value+ it stands for when
+# it was not passed (nil when its type has none), and the +scope+ that
+# declared it, whose +given+ +evaluate_given+ asks about.
+#
+# pkg:gem/grape#lib/grape/declared_params.rb:23
+class Grape::DeclaredParams::Param < ::Data
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def children; end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def empty_value; end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def key; end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def name; end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def scope; end
+
+  # pkg:gem/grape#lib/grape/declared_params.rb:23
+  def string_key; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/declared_params.rb:23
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/declared_params.rb:23
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/declared_params.rb:23
+    def members; end
+
+    # pkg:gem/grape#lib/grape/declared_params.rb:23
+    def new(*_arg0); end
+  end
 end
 
 # pkg:gem/grape#lib/grape/declared_params_handler.rb:4
@@ -1765,50 +2382,10 @@ class Grape::DeclaredParamsHandler
   # pkg:gem/grape#lib/grape/declared_params_handler.rb:5
   def initialize(include_missing: T.unsafe(nil), evaluate_given: T.unsafe(nil), stringify: T.unsafe(nil), contract_key_map: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:12
-  def call(passed_params, declared_params, route_params, renamed_params); end
-
-  private
-
-  # The lookup key is the param's whole path, built fresh -- two Arrays and a
-  # String per declared param -- and only an API using +as:+ has anything to
-  # find with it, so the common empty table is not asked.
+  # @param passed_params [Hash, Array] the params to filter
+  # @param declared_params [Array<Grape::DeclaredParams::Param>] the params
+  #   to keep of them
   #
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:107
-  def build_memo_key(params_nested_path, declared_param, renamed_params); end
-
-  # The declared param has no children. Find its value or set it to nil.
-  #
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:93
-  def declare_leaf(passed_params, declared_param:, params_nested_path:, memo:, renamed_params:, route_params:); end
-
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:69
-  def declare_nested(passed_params, parent:, children:, params_nested_path:, memo:, renamed_params:, route_params:); end
-
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:46
-  def declared_hash(passed_params, declared_params:, params_nested_path:, renamed_params:, route_params:); end
-
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:61
-  def declared_hash_attr(passed_params, declared_param:, params_nested_path:, memo:, renamed_params:, route_params:); end
-
-  # The empty value a param of +type+ declares when it was not passed, or
-  # nil when +type+ has none. A fresh one every time: the caller may fill it.
-  #
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:131
-  def empty_value_for(type, key, route_params); end
-
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:117
-  def handle_passed_param(params_nested_path, route_params:, has_passed_children: T.unsafe(nil)); end
-
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:113
-  def nested_path_for(parent_path, key); end
-
-  # The prefix is built once by the caller: interpolated inside the block, it
-  # was a new String for every param on the route.
-  #
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:140
-  def no_child_params?(route_params, prefix); end
-
   # An element of an Array scope that is not a Hash has no keys to filter,
   # so it is returned as it came in, the way a leaf value is. Validation
   # lets one through wherever nothing in the scope is required of it: an
@@ -1817,8 +2394,30 @@ class Grape::DeclaredParamsHandler
   # it anyway meant building an empty copy of it, which raised for +nil+,
   # +false+ and numbers and indexed a String with a Symbol.
   #
-  # pkg:gem/grape#lib/grape/declared_params_handler.rb:30
-  def recursive_declared(passed_params, declared_params:, route_params:, renamed_params:, params_nested_path: T.unsafe(nil)); end
+  # pkg:gem/grape#lib/grape/declared_params_handler.rb:23
+  def call(passed_params, declared_params); end
+
+  private
+
+  # A param with children is filed as what #call keeps of its value, a Hash
+  # of the same class as the params around it when it was not passed.
+  #
+  # A value that is neither a Hash nor an Array where children are declared
+  # -- left unvalidated by a +given+ whose dependency is not met, say -- is
+  # returned as it came in, as #call returns an element like it.
+  #
+  # pkg:gem/grape#lib/grape/declared_params_handler.rb:66
+  def declared_children(passed_children, declared_param, children); end
+
+  # pkg:gem/grape#lib/grape/declared_params_handler.rb:39
+  def declared_hash(passed_params, declared_params); end
+
+  # What a declared param is filed as: its value, or the empty value its
+  # type has when that is nil, a fresh one every time since the caller may
+  # fill it.
+  #
+  # pkg:gem/grape#lib/grape/declared_params_handler.rb:53
+  def declared_value(passed_param, declared_param, passed_params); end
 end
 
 # pkg:gem/grape#lib/grape/dry_types.rb:4
@@ -1891,31 +2490,47 @@ class Grape::Endpoint
   # endpoint does not know if it will be mounted under a different endpoint.
   # @yield a block defining what your API should do when this endpoint is hit
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:103
+  # pkg:gem/grape#lib/grape/endpoint.rb:104
   def initialize(new_settings, http_methods:, path:, api:, app: T.unsafe(nil), params: T.unsafe(nil), requirements: T.unsafe(nil), anchor: T.unsafe(nil), **options, &block); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:161
+  # pkg:gem/grape#lib/grape/endpoint.rb:172
   def ==(other); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:48
+  # pkg:gem/grape#lib/grape/endpoint.rb:49
   def api(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:151
+  # pkg:gem/grape#lib/grape/endpoint.rb:157
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:155
+  # pkg:gem/grape#lib/grape/endpoint.rb:161
   def call!(env); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:44
+  # pkg:gem/grape#lib/grape/endpoint.rb:45
   def cookies(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:20
+  # What the endpoint keeps of a request, it keeps in instance variables
+  # named with a leading underscore, as Rails' controllers do. A route
+  # block, a filter and a helper run on the endpoint and share its instance
+  # variables, so a +@status+ or +@stream+ of their own replaced the
+  # endpoint's (#2139). +@env+ and +@request+ keep their names until 5.0, as
+  # code reads them directly, so a route that sets either still replaces
+  # Grape's.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:21
   def endpoints; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:20
+  # What the endpoint keeps of a request, it keeps in instance variables
+  # named with a leading underscore, as Rails' controllers do. A route
+  # block, a filter and a helper run on the endpoint and share its instance
+  # variables, so a +@status+ or +@stream+ of their own replaced the
+  # endpoint's (#2139). +@env+ and +@request+ keep their names until 5.0, as
+  # code reads them directly, so a route that sets either still replaces
+  # Grape's.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:21
   def env; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:166
+  # pkg:gem/grape#lib/grape/endpoint.rb:177
   def eql?(other); end
 
   # Mirrors #==. The class stays out: #== admits a subclass instance
@@ -1923,77 +2538,85 @@ class Grape::Endpoint
   # not part of either, matching the long-standing duplicate-route check in
   # DSL::Routing#route.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:172
+  # pkg:gem/grape#lib/grape/endpoint.rb:183
   def hash; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:44
+  # pkg:gem/grape#lib/grape/endpoint.rb:45
   def headers(*, **, &); end
 
   # Update our settings from a given parent settings instance. Used when
   # the endpoint's API is mounted under another one.
   # @param settings [Grape::Util::InheritableSetting]
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:121
+  # pkg:gem/grape#lib/grape/endpoint.rb:127
   def inherit_settings(settings); end
 
   # Written out rather than delegated: the request path reads them, and a
   # +def_delegator+ method checks +defined?+ on every call.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:24
+  # pkg:gem/grape#lib/grape/endpoint.rb:25
   def inheritable_setting; end
 
   # The purpose of this override is solely for stripping internals when an error occurs while calling
   # an endpoint through an api. See https://github.com/ruby-grape/grape/issues/2398
   # Otherwise, it calls super.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:179
+  # pkg:gem/grape#lib/grape/endpoint.rb:190
   def inspect; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:53
+  # pkg:gem/grape#lib/grape/endpoint.rb:54
   def logger(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:136
+  # pkg:gem/grape#lib/grape/endpoint.rb:142
   def mount_in(router); end
 
   # The Rack app or Grape API mounted at this endpoint, or +nil+ for a plain
   # block endpoint. Prefer this over +options[:app]+, which is retained only
   # for backwards compatibility.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:58
+  # pkg:gem/grape#lib/grape/endpoint.rb:59
   def mounted_app; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:147
+  # pkg:gem/grape#lib/grape/endpoint.rb:153
   def namespace; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:28
+  # pkg:gem/grape#lib/grape/endpoint.rb:29
   def options; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:36
+  # pkg:gem/grape#lib/grape/endpoint.rb:37
   def options_route_enabled; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:40
+  # pkg:gem/grape#lib/grape/endpoint.rb:41
   def options_route_enabled=(enabled); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:44
+  # pkg:gem/grape#lib/grape/endpoint.rb:45
   def params(*, **, &); end
 
   # The paths this endpoint was declared at, relative to its {#namespace},
   # as an Array: the paths given to +route+, or for a mount the path
   # {#mounted_app} was mounted at.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:65
+  # pkg:gem/grape#lib/grape/endpoint.rb:66
   def path; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:20
+  # What the endpoint keeps of a request, it keeps in instance variables
+  # named with a leading underscore, as Rails' controllers do. A route
+  # block, a filter and a helper run on the endpoint and share its instance
+  # variables, so a +@status+ or +@stream+ of their own replaced the
+  # endpoint's (#2139). +@env+ and +@request+ keep their names until 5.0, as
+  # code reads them directly, so a route that sets either still replaces
+  # Grape's.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:21
   def request; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:130
+  # pkg:gem/grape#lib/grape/endpoint.rb:136
   def reset_routes!; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:45
+  # pkg:gem/grape#lib/grape/endpoint.rb:46
   def response_cookies(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:126
+  # pkg:gem/grape#lib/grape/endpoint.rb:132
   def routes; end
 
   # Serve the request the endpoint's Rack stack was entered with: its
@@ -2001,10 +2624,10 @@ class Grape::Endpoint
   # +finally+ filters, answered as a Rack triplet. The innermost app of that
   # stack calls it, so it expects #call! to have put the env in place first.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:189
+  # pkg:gem/grape#lib/grape/endpoint.rb:200
   def run; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:32
+  # pkg:gem/grape#lib/grape/endpoint.rb:33
   def source; end
 
   protected
@@ -2013,53 +2636,75 @@ class Grape::Endpoint
   # +state+, and the ivars a request sets, in place so that every copy
   # starts with the same shape.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:260
+  # With the +@env+, +@request+ and +@_header+ a request adds, a copy holds
+  # 8 ivars, all that an 80-byte object slot embeds. A ninth moves every
+  # copy to a 160-byte slot, so one +@_filter_phase+ answers both
+  # #before_filter_passed? and #running_before_validation?, and +@env+ and
+  # +@request+ are not kept as +@_env+ and +@_request+ as well until 5.0.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:268
   def become_prototype(state); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:249
+  # pkg:gem/grape#lib/grape/endpoint.rb:251
   def config; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:209
+  # pkg:gem/grape#lib/grape/endpoint.rb:220
   def execute; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:253
+  # pkg:gem/grape#lib/grape/endpoint.rb:255
   def options?; end
 
   # An endpoint with filters still has none in most of its five phases, so
   # an empty phase returns before it is instrumented.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:240
+  # pkg:gem/grape#lib/grape/endpoint.rb:242
   def run_filters(callbacks, type); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:218
+  # Undeclared params are looked for once the validators have run, so that a
+  # +JSON+ param sent as a String is looked into as the Hash it is coerced to.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:231
   def run_validators(request:); end
 
   private
 
-  # The answer of a greedy route, which the router hands a request for a
-  # method its path has no route for: the Allow header, with a 204 to an
+  # The answer of an allowed-methods route, which the router hands a request
+  # for a method its path has no route for: the Allow header, with a 204 to an
   # auto-OPTIONS and a 405 to anything else.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:276
+  # pkg:gem/grape#lib/grape/endpoint.rb:296
   def answer_allowed_methods; end
 
   # Each route, and after a GET route the HEAD route it also answers unless
   # the API declared +do_not_route_head!+.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:389
+  # pkg:gem/grape#lib/grape/endpoint.rb:500
   def append_routes_to(router); end
 
   # True when a bare Rack app (anything that isn't a Grape app) is mounted at
   # this endpoint. Such an app is called directly and matched by path prefix
   # rather than an anchored route.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:440
+  # pkg:gem/grape#lib/grape/endpoint.rb:551
   def bare_rack_app?; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:271
-  def before_filter_passed; end
+  # pkg:gem/grape#lib/grape/endpoint.rb:279
+  def before_filter_passed?; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:520
+  # Every filter of the route's scope, wherever it was declared in it, and
+  # of the scopes around it. nil when no phase has a filter -- most
+  # endpoints -- so that #run skips all five on one read.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:423
+  def build_callbacks; end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:447
+  def build_declared_params; end
+
+  # Every helper of the route's scope, wherever it was declared in it, and
+  # of the scopes around it.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:571
   def build_helpers; end
 
   # The object each request is copied from: this endpoint's State, and none
@@ -2071,7 +2716,7 @@ class Grape::Endpoint
   # sets, which fits an 80-byte slot until a route block or a helper sets one
   # of its own; carrying the route-building state as well, it took 320. The
   # endpoint itself counts too when there are no helpers, both being a
-  # Grape::Endpoint, and it holds at most five.
+  # Grape::Endpoint, and it holds at most six.
   #
   # Helpers reach an endpoint by module inclusion, and +Object#dup+ does not
   # carry a singleton class over — so including them on the per-request copy
@@ -2088,93 +2733,133 @@ class Grape::Endpoint
   # another +block_to_unbound_method+ — and would still not hold what
   # +compile!+ has just computed, while the State already holds all of it.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:372
+  # pkg:gem/grape#lib/grape/endpoint.rb:483
   def build_prototype(helpers); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:540
+  # A mount answers through the endpoints of the API it mounts, whose own
+  # scopes hang off this one, so only a route warns.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:414
+  def build_rack_stack; end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:607
   def build_response_cookies; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:458
-  def build_stack; end
+  # pkg:gem/grape#lib/grape/endpoint.rb:437
+  def build_undeclared_params; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:333
+  # pkg:gem/grape#lib/grape/endpoint.rb:396
   def compile!; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:501
-  def error_middleware_options(format, content_types); end
+  # What #declared filters params by. Named so that no helper is likely to
+  # take its place: a helper overrides any method of the endpoint.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:289
+  def compiled_declared_params; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:490
-  def formatter_middleware_options(format, content_types); end
-
-  # pkg:gem/grape#lib/grape/endpoint.rb:376
+  # pkg:gem/grape#lib/grape/endpoint.rb:487
   def helpers_class(helpers); end
-
-  # pkg:gem/grape#lib/grape/endpoint.rb:315
-  def instrument_render(&); end
 
   # Instrument helpers. Each guards on +listening?+ so that with no subscriber
   # the payload Hash and notification machinery are skipped and the block runs
   # directly (no added allocations); the block is forwarded anonymously so
-  # nothing is allocated unless a subscriber is present.
+  # nothing is allocated unless a subscriber is present. With
+  # +Grape.config.instrumentation+ off, the guard skips +listening?+ too:
+  # asking it costs a request about six method calls per event.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:309
+  # +endpoint_call.grape+ wraps the endpoint's whole Rack stack, so its
+  # +response+ is the one the client gets, after +rescue_from+ and the
+  # formatter. +endpoint_run.grape+ stays inside the stack: it ends before
+  # an exception is rescued, which is what lets it report that exception.
+  # #call! checks for a subscriber before calling this.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:364
+  def instrument_call(app); end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:376
+  def instrument_render(&); end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:370
   def instrument_run(&); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:327
+  # pkg:gem/grape#lib/grape/endpoint.rb:390
   def instrument_run_filters(filters, type, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:321
+  # pkg:gem/grape#lib/grape/endpoint.rb:382
   def instrument_run_validators(validators, request, &); end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:444
+  # pkg:gem/grape#lib/grape/endpoint.rb:555
   def prepare_routes_requirements; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:451
+  # pkg:gem/grape#lib/grape/endpoint.rb:562
   def prepare_version; end
 
   # The response #run answers with, its body +route_value+ unless the
   # endpoint set a body or a stream itself.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:295
+  # pkg:gem/grape#lib/grape/endpoint.rb:342
   def rack_triplet(route_value); end
+
+  # A +use+ whose name neither the API nor the scopes it is mounted in
+  # define (see DSL::Parameters#use).
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:432
+  def raise_on_unresolved_named_param; end
 
   # What every route of the endpoint is built with besides its method,
   # pattern and options, read once for all of them.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:432
+  # pkg:gem/grape#lib/grape/endpoint.rb:543
   def route_attributes; end
 
   # The pattern of each of the endpoint's paths, shared by the routes of
   # every method it answers, as a HEAD route shares its GET route's.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:410
+  # pkg:gem/grape#lib/grape/endpoint.rb:521
   def route_patterns; end
 
-  # pkg:gem/grape#lib/grape/endpoint.rb:398
-  def to_routes; end
-
-  # The versioner for the strategy +version+ declared, when it declared one.
+  # Remove in 5.0, when #declared raises in a +before_validation+ filter as
+  # it does in a +before+ one. Only while those filters run: a +finally+
+  # filter, or an +OPTIONS+ request that never validates, isn't one.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:477
-  def use_versioner(stack); end
+  # pkg:gem/grape#lib/grape/endpoint.rb:333
+  def run_before_validation_filters(callbacks); end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:283
+  def running_before_validation?; end
+
+  # pkg:gem/grape#lib/grape/endpoint.rb:509
+  def to_routes; end
 
   # The route block's value, run once the params are validated between the
   # +before_validation+ and +after_validation+ filters.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:286
+  # pkg:gem/grape#lib/grape/endpoint.rb:323
   def validate_and_execute(callbacks); end
 
+  # pkg:gem/grape#lib/grape/endpoint.rb:304
+  def validation_exceptions_from(validators, request); end
+
+  # A mounted Grape API answers through its own endpoints, so the mount
+  # names their routes when the namespace it is in registered something
+  # below it (see Util::MountScope). The API's scopes hang off the mount
+  # scope, past the copies of what its superclasses declare, and the mount
+  # scope off the scopes of the API mounting it.
+  #
+  # pkg:gem/grape#lib/grape/endpoint.rb:598
+  def warn_registered_below_mount; end
+
   # A bare Rack app mounted with +mount+ is called directly (see +compile!+):
-  # it does not go through +build_stack+, so the API's authentication
+  # it does not go through RackStack, so the API's authentication
   # middleware never runs and the mount is reachable unauthenticated. Mounted
   # Grape APIs are unaffected because they rebuild their own stack from the
   # inherited settings. Warn so this bypass isn't silent.
   #
-  # pkg:gem/grape#lib/grape/endpoint.rb:532
+  # pkg:gem/grape#lib/grape/endpoint.rb:585
   def warn_unauthenticated_mounted_app; end
 
   class << self
-    # pkg:gem/grape#lib/grape/endpoint.rb:70
+    # pkg:gem/grape#lib/grape/endpoint.rb:71
     def block_to_unbound_method(block); end
   end
 end
@@ -2228,58 +2913,327 @@ class Grape::Endpoint::Options < ::Data
   end
 end
 
-# The innermost app of every endpoint's Rack stack. The endpoint to run
-# comes out of the env, so the lambda holds no state and one of them serves
-# every stack, rather than one being allocated per endpoint.
+# The Rack app an endpoint's requests go through unless a bare Rack app is
+# mounted at it: the error middleware, the API's own middleware, the
+# versioner and the formatter, around the endpoint itself. Built once, at
+# compile time, from the endpoint's settings.
 #
-# pkg:gem/grape#lib/grape/endpoint.rb:17
-Grape::Endpoint::RUN_ENDPOINT = T.let(T.unsafe(nil), Proc)
+# pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:9
+module Grape::Endpoint::RackStack
+  private
+
+  # +setting+ is the route's settings copy, as they stood where the route
+  # was declared. The middleware and rescue handlers come from +scope+
+  # instead, the live settings of the scope it was declared in, so that a
+  # +use+, +auth+ or +rescue_from+ reaches every route of its scope,
+  # wherever it is declared in it.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:27
+  def build(setting, scope:); end
+
+  # XML is the one default format that needs a gem Grape does not depend
+  # on: its formatter calls ActiveSupport's +to_xml+, which loads builder.
+  # Without the gem, an XML response raises a LoadError, which no
+  # +rescue_from+ catches, and a browser's Accept header asks for XML. So
+  # an API that has XML only because it declared no content types stops
+  # offering it, and one that declared XML fails to compile rather than
+  # on its first XML response.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:51
+  def served_content_types(setting, declared, formatters); end
+
+  # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:60
+  def use_error(stack, setting, scope, content_types); end
+
+  # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:77
+  def use_formatter(stack, setting, content_types, formatters); end
+
+  # The versioner for the strategy +version+ declared, when it declared one.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:87
+  def use_versioner(stack, setting, content_types); end
+
+  class << self
+    # +setting+ is the route's settings copy, as they stood where the route
+    # was declared. The middleware and rescue handlers come from +scope+
+    # instead, the live settings of the scope it was declared in, so that a
+    # +use+, +auth+ or +rescue_from+ reaches every route of its scope,
+    # wherever it is declared in it.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:27
+    def build(setting, scope:); end
+
+    # XML is the one default format that needs a gem Grape does not depend
+    # on: its formatter calls ActiveSupport's +to_xml+, which loads builder.
+    # Without the gem, an XML response raises a LoadError, which no
+    # +rescue_from+ catches, and a browser's Accept header asks for XML. So
+    # an API that has XML only because it declared no content types stops
+    # offering it, and one that declared XML fails to compile rather than
+    # on its first XML response.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:51
+    def served_content_types(setting, declared, formatters); end
+
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:60
+    def use_error(stack, setting, scope, content_types); end
+
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:77
+    def use_formatter(stack, setting, content_types, formatters); end
+
+    # The versioner for the strategy +version+ declared, when it declared one.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:87
+    def use_versioner(stack, setting, content_types); end
+  end
+end
+
+# The innermost app of every endpoint's Rack stack. The endpoint to run
+# comes out of the env, so the app holds no state and one of them serves
+# every stack, rather than one being allocated per endpoint. A module
+# rather than a lambda, which carries the self it was written under and
+# so cannot be frozen all the way down.
+#
+# pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:15
+module Grape::Endpoint::RackStack::RunEndpoint
+  class << self
+    # pkg:gem/grape#lib/grape/endpoint/rack_stack.rb:16
+    def call(env); end
+  end
+end
+
+# Remove in 5.0. Before 4.2.0 a route reached only the helpers declared
+# above it in its scope, the ones its settings copy holds. Where one
+# declared below redefines a method of those, the route now answers with
+# the later definition, and nothing else would tell.
+#
+# pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:9
+module Grape::Endpoint::RedefinedHelpersWarning
+  private
+
+  # +above+ are the helpers the route reached before 4.2.0, +helpers+ all
+  # those it reaches now, and +composed+ the module they make up.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:14
+  def call(routes:, above:, helpers:, composed:); end
+
+  # The methods of +below+ that change what +before+ answered.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:36
+  def redefined_names(below, before, composed); end
+
+  # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:31
+  def route_names(routes); end
+
+  class << self
+    # +above+ are the helpers the route reached before 4.2.0, +helpers+ all
+    # those it reaches now, and +composed+ the module they make up.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:14
+    def call(routes:, above:, helpers:, composed:); end
+
+    # The methods of +below+ that change what +before+ answered.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:36
+    def redefined_names(below, before, composed); end
+
+    # pkg:gem/grape#lib/grape/endpoint/redefined_helpers_warning.rb:31
+    def route_names(routes); end
+  end
+end
+
+# Remove in 5.0, with Util::MountScope. Before 4.2.0 a route went through
+# only the middleware, filters and rescue handlers declared above it in
+# its scope, the ones its settings copy holds, and a mounted route only
+# those declared above the +mount+ in a namespace. Those declared below
+# either now reach it too, and for most of them nothing else would tell.
+#
+# pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:10
+module Grape::Endpoint::RegistrationsBelowWarning
+  private
+
+  # +above+ is the route's settings copy, +scope+ the live settings of the
+  # scope it was declared in.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:20
+  def call(routes:, above:, scope:); end
+
+  # +routes+ are those of a Grape API mounted in a namespace, as
+  # +mount_scope+ (see DSL::Mounting#mount_scope).
+  #
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:26
+  def call_for_mount(routes:, mount_scope:); end
+
+  # Both hold the stores of the scopes around the route, so the scope's
+  # own registrations below the route are what +scope+ holds beyond
+  # +above+.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:47
+  def declared_below(above, scope); end
+
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:59
+  def filters_below(above, scope); end
+
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:55
+  def middleware_below(above, scope); end
+
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:64
+  def middleware_name(operation, middleware, options = T.unsafe(nil), *); end
+
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:40
+  def route_names(routes); end
+
+  # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:32
+  def warn_below(routes, above, scope, below, declare_above); end
+
+  class << self
+    # +above+ is the route's settings copy, +scope+ the live settings of the
+    # scope it was declared in.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:20
+    def call(routes:, above:, scope:); end
+
+    # +routes+ are those of a Grape API mounted in a namespace, as
+    # +mount_scope+ (see DSL::Mounting#mount_scope).
+    #
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:26
+    def call_for_mount(routes:, mount_scope:); end
+
+    # Both hold the stores of the scopes around the route, so the scope's
+    # own registrations below the route are what +scope+ holds beyond
+    # +above+.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:47
+    def declared_below(above, scope); end
+
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:59
+    def filters_below(above, scope); end
+
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:55
+    def middleware_below(above, scope); end
+
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:64
+    def middleware_name(operation, middleware, options = T.unsafe(nil), *); end
+
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:40
+    def route_names(routes); end
+
+    # pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:32
+    def warn_below(routes, above, scope, below, declare_above); end
+  end
+end
+
+# pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:14
+Grape::Endpoint::RegistrationsBelowWarning::RESCUE_OPTIONS_KEYS = T.let(T.unsafe(nil), Array)
+
+# The settings stores +use+ (and so +auth+), the callbacks and
+# +rescue_from+ each add an entry to on every call.
+#
+# pkg:gem/grape#lib/grape/endpoint/registrations_below_warning.rb:13
+Grape::Endpoint::RegistrationsBelowWarning::STORE_KEYS = T.let(T.unsafe(nil), Array)
+
+# Remove in 5.0, with InheritableSetting#settled_otherwise?. Before 4.2.0
+# a route declared in a namespace read the settings of the scopes around
+# it as they stood once the API was defined, so a +format+ or +version+
+# declared after the namespace applied to it, while a route declared
+# directly in the scope kept the one above it. Both now keep the one
+# above them, and for most settings nothing else would tell.
+#
+# pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:11
+module Grape::Endpoint::SettingsAfterNamespaceWarning
+  private
+
+  # +setting+ is the route's settings copy.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:23
+  def call(routes:, setting:); end
+
+  # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:32
+  def route_names(routes); end
+
+  # Not Array#to_sentence, which would load the I18n translations.
+  #
+  # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:37
+  def setting_names(setting); end
+
+  class << self
+    # +setting+ is the route's settings copy.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:23
+    def call(routes:, setting:); end
+
+    # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:32
+    def route_names(routes); end
+
+    # Not Array#to_sentence, which would load the I18n translations.
+    #
+    # pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:37
+    def setting_names(setting); end
+  end
+end
+
+# The settings a route reads, by the DSL method that assigns them.
+#
+# pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:13
+Grape::Endpoint::SettingsAfterNamespaceWarning::DSL_NAMES = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/grape#lib/grape/endpoint/settings_after_namespace_warning.rb:18
+Grape::Endpoint::SettingsAfterNamespaceWarning::KEYS = T.let(T.unsafe(nil), Array)
 
 # Everything an endpoint's requests read from it and none of them changes.
 # Each request's copy of the endpoint holds this and its own state, and
-# nothing else of the endpoint. +app+, +callbacks+ and +build_params_with+
-# are filled in by Endpoint#compile!.
+# nothing else of the endpoint. +app+, +callbacks+, +build_params_with+,
+# +undeclared_params+, +declared_params+ and +instrumentation+ are filled
+# in by Endpoint#compile!.
 #
-# pkg:gem/grape#lib/grape/endpoint/state.rb:9
+# pkg:gem/grape#lib/grape/endpoint/state.rb:10
 class Grape::Endpoint::State < ::Data
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
-  def initialize(inheritable_setting:, options:, config:, source:, options_route_enabled: T.unsafe(nil), app: T.unsafe(nil), callbacks: T.unsafe(nil), build_params_with: T.unsafe(nil)); end
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:12
+  def initialize(inheritable_setting:, options:, config:, source:, options_route_enabled: T.unsafe(nil), app: T.unsafe(nil), callbacks: T.unsafe(nil), build_params_with: T.unsafe(nil), undeclared_params: T.unsafe(nil), declared_params: T.unsafe(nil), instrumentation: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def app; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def build_params_with; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def callbacks; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def config; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
+  def declared_params; end
+
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def inheritable_setting; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
+  def instrumentation; end
+
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def options; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def options_route_enabled; end
 
-  # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
   def source; end
 
+  # pkg:gem/grape#lib/grape/endpoint/state.rb:10
+  def undeclared_params; end
+
   class << self
-    # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+    # pkg:gem/grape#lib/grape/endpoint/state.rb:10
     def [](*_arg0); end
 
-    # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+    # pkg:gem/grape#lib/grape/endpoint/state.rb:10
     def inspect; end
 
-    # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+    # pkg:gem/grape#lib/grape/endpoint/state.rb:10
     def members; end
 
-    # pkg:gem/grape#lib/grape/endpoint/state.rb:9
+    # pkg:gem/grape#lib/grape/endpoint/state.rb:10
     def new(*_arg0); end
   end
 end
@@ -2337,6 +3291,12 @@ module Grape::ErrorFormatter
 
   private
 
+  # The format +formatter+ is registered under, which is the one it
+  # renders, or nil for one registered under none, such as a Proc.
+  #
+  # pkg:gem/grape#lib/grape/error_formatter.rb:21
+  def format_of(formatter); end
+
   # Answers nil when nothing is registered for the format, the way
   # +Parser.parser_for+ does. What to fall back to then is the API's own
   # +default_error_formatter+, which is the caller's state rather than the
@@ -2346,6 +3306,12 @@ module Grape::ErrorFormatter
   def formatter_for(format, error_formatters = T.unsafe(nil)); end
 
   class << self
+    # The format +formatter+ is registered under, which is the one it
+    # renders, or nil for one registered under none, such as a Proc.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter.rb:21
+    def format_of(formatter); end
+
     # Answers nil when nothing is registered for the format, the way
     # +Parser.parser_for+ does. What to fall back to then is the API's own
     # +default_error_formatter+, which is the caller's state rather than the
@@ -2370,13 +3336,21 @@ class Grape::ErrorFormatter::Base
     # pkg:gem/grape#lib/grape/error_formatter/base.rb:14
     def call(error:, env: T.unsafe(nil), include_backtrace: T.unsafe(nil), include_original_exception: T.unsafe(nil)); end
 
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:49
+    # The media type of the errors this formatter renders. +nil+, the
+    # default, labels them with the request format's, so an error in a
+    # JSON API is +application/json+. A formatter whose body has a media
+    # type of its own names it here, as {ProblemJson} does.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:28
+    def content_type; end
+
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:53
     def format_structured_message(_structured_message); end
 
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:24
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:30
     def present(message, env); end
 
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:43
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:47
     def wrap_message(message); end
 
     private
@@ -2392,17 +3366,39 @@ class Grape::ErrorFormatter::Base
     # no request yet -- keeps the shape that middleware gave it rather than
     # being fit to an entity it was not written for.
     #
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:65
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:101
     def failure_presenter(payload, env); end
 
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:82
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:118
     def inherited(klass); end
 
     # The entity +failure+ names for +status+, among the +[code, message,
     # entity]+ entries a route's failure codes are.
     #
-    # pkg:gem/grape#lib/grape/error_formatter/base.rb:77
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:113
     def presenter_for_status(failure, status); end
+
+    # Literal keywords, as +Grape::DSL::Entity+ passes them: splatting a
+    # Hash of embeds would copy it, one more Hash on every presented error.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:61
+    def representation_for(presenter, payload, env); end
+
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:87
+    def serializable_entities?(value); end
+
+    # An entity is serialized by itself. One that declares a +root+ is
+    # represented by a Hash wrapping it (or a collection of it) instead.
+    # Anything else raises, so a broken presenter does not go unnoticed.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:70
+    def serializable_representation(representation, presenter); end
+
+    # Entities are serialized at any depth of Hashes, as
+    # +Grape::Formatter::SerializableHash+ does for a presented body.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/base.rb:79
+    def serializable_representation_value(value); end
   end
 end
 
@@ -2436,6 +3432,57 @@ class Grape::ErrorFormatter::Jsonl < ::Grape::ErrorFormatter::Json
   end
 end
 
+# Renders an error as an RFC 9457 problem details object, labelled
+# +application/problem+json+:
+#
+#   error_formatter :json, Grape::ErrorFormatter::ProblemJson
+#
+#   error!('Your balance is 30, but that costs 50.', 403)
+#   # {"type":"about:blank","title":"Forbidden","status":403,"detail":"Your balance is 30, but that costs 50."}
+#
+# A String message is the +detail+. A Hash message brings members of its
+# own, a +type+, +title+, +instance+ or any extension, over the defaults.
+# +status+ is always the response's, since RFC 9457 has the body repeat
+# the status the response carries. A validation failure lists its
+# parameters in an +errors+ extension shaped as
+# {Grape::Exceptions::ValidationErrors#as_json}.
+#
+# pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:19
+class Grape::ErrorFormatter::ProblemJson < ::Grape::ErrorFormatter::Json
+  class << self
+    # pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:25
+    def call(error:, env: T.unsafe(nil), include_backtrace: T.unsafe(nil), include_original_exception: T.unsafe(nil)); end
+
+    # pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:23
+    def content_type; end
+
+    private
+
+    # An error with no message, +error!(nil, 404)+ say, reaches here as an
+    # empty String, and leaves +detail+ out rather than empty.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:50
+    def members(message); end
+
+    # +about:blank+ means the problem is what the status says it is, so
+    # its title is the status phrase. A status Rack has no phrase for
+    # goes without one.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:37
+    def problem_for(error, message); end
+
+    # A validation failure Grape answered itself carries its message as a
+    # String and the exception as +original_exception+; one a
+    # +rescue_from+ handed to +error!+ is the message.
+    #
+    # pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:61
+    def validation_errors(message, original_exception); end
+  end
+end
+
+# pkg:gem/grape#lib/grape/error_formatter/problem_json.rb:20
+Grape::ErrorFormatter::ProblemJson::ABOUT_BLANK = T.let(T.unsafe(nil), String)
+
 # pkg:gem/grape#lib/grape/error_formatter/serializable_hash.rb:5
 class Grape::ErrorFormatter::SerializableHash < ::Grape::ErrorFormatter::Json; end
 
@@ -2458,7 +3505,7 @@ class Grape::ErrorFormatter::Xml < ::Grape::ErrorFormatter::Base
   end
 end
 
-# pkg:gem/grape#lib/grape.rb:116
+# pkg:gem/grape#lib/grape.rb:112
 module Grape::Exceptions; end
 
 # pkg:gem/grape#lib/grape/exceptions/base.rb:5
@@ -2488,6 +3535,24 @@ end
 
 # pkg:gem/grape#lib/grape/exceptions/base.rb:8
 Grape::Exceptions::Base::MESSAGE_STEPS = T.let(T.unsafe(nil), Hash)
+
+# Raised when an API is configured after a Grape::API::Instance mounted it
+# (see Grape::API.configure). That Instance keeps the API as it was when
+# mounted, and has no setup recorded to rebuild it from, so it would go on
+# serving the API without what the write changed, such as an access control.
+#
+# Not a Grape::Exceptions::Base, which Grape renders to the client: this
+# one names the application's classes, and is for whoever sets it up.
+#
+# pkg:gem/grape#lib/grape/exceptions/configure_after_instance_mount.rb:12
+class Grape::Exceptions::ConfigureAfterInstanceMount < ::StandardError
+  # @param api [Class] the API whose configuration is written.
+  # @param mounted [Class] what the Instance mounted: +api+, a subclass of it, or an API mounting it.
+  # @param mounting [Class] the Grape::API::Instance.
+  #
+  # pkg:gem/grape#lib/grape/exceptions/configure_after_instance_mount.rb:16
+  def initialize(api, mounted, mounting); end
+end
 
 # The frozen payload thrown via `throw :error, ...` (or raised by `error!`
 # inside a `Grape::Exceptions::Halt`) and consumed by
@@ -2666,10 +3731,26 @@ class Grape::Exceptions::MissingVendorOption < ::Grape::Exceptions::Base
   def initialize; end
 end
 
+# pkg:gem/grape#lib/grape/exceptions/missing_xml_builder.rb:5
+class Grape::Exceptions::MissingXmlBuilder < ::Grape::Exceptions::Base
+  # pkg:gem/grape#lib/grape/exceptions/missing_xml_builder.rb:6
+  def initialize; end
+end
+
 # pkg:gem/grape#lib/grape/exceptions/request_error.rb:5
 class Grape::Exceptions::RequestError < ::Grape::Exceptions::Base
   # pkg:gem/grape#lib/grape/exceptions/request_error.rb:6
   def initialize(status: T.unsafe(nil)); end
+end
+
+# Raised when a +configuration+ value is compared or negated where an API
+# is declared, before there is a configuration to read it from (see
+# Grape::Util::Lazy::Value).
+#
+# pkg:gem/grape#lib/grape/exceptions/unevaluated_configuration.rb:8
+class Grape::Exceptions::UnevaluatedConfiguration < ::Grape::Exceptions::Base
+  # pkg:gem/grape#lib/grape/exceptions/unevaluated_configuration.rb:9
+  def initialize(path, operator); end
 end
 
 # pkg:gem/grape#lib/grape/exceptions/unknown_auth_strategy.rb:5
@@ -2706,6 +3787,12 @@ end
 class Grape::Exceptions::UnsupportedGroupType < ::Grape::Exceptions::Base
   # pkg:gem/grape#lib/grape/exceptions/unsupported_group_type.rb:6
   def initialize; end
+end
+
+# pkg:gem/grape#lib/grape/exceptions/unsupported_media_type.rb:5
+class Grape::Exceptions::UnsupportedMediaType < ::Grape::Exceptions::Base
+  # pkg:gem/grape#lib/grape/exceptions/unsupported_media_type.rb:6
+  def initialize(media_type); end
 end
 
 # pkg:gem/grape#lib/grape/exceptions/validation.rb:5
@@ -2775,10 +3862,14 @@ class Grape::Exceptions::ValidationErrors < ::Grape::Exceptions::Base
 
   private
 
-  # pkg:gem/grape#lib/grape/exceptions/validation_errors.rb:54
+  # pkg:gem/grape#lib/grape/exceptions/validation_errors.rb:51
   def translate_attributes(keys); end
 
-  # pkg:gem/grape#lib/grape/exceptions/validation_errors.rb:38
+  # Every message shares one format and every error of a group its
+  # attribute names, so each is looked up once and only the interpolation,
+  # which is what I18n would end with anyway, runs per message.
+  #
+  # pkg:gem/grape#lib/grape/exceptions/validation_errors.rb:41
   def translate_full_messages; end
 end
 
@@ -2788,11 +3879,11 @@ module Grape::Formatter
 
   private
 
-  # pkg:gem/grape#lib/grape/formatter.rb:11
+  # pkg:gem/grape#lib/grape/formatter.rb:27
   def formatter_for(api_format, formatters); end
 
   class << self
-    # pkg:gem/grape#lib/grape/formatter.rb:11
+    # pkg:gem/grape#lib/grape/formatter.rb:27
     def formatter_for(api_format, formatters); end
   end
 end
@@ -2808,8 +3899,24 @@ class Grape::Formatter::Base
   end
 end
 
-# pkg:gem/grape#lib/grape/formatter.rb:9
-Grape::Formatter::DEFAULT_LAMBDA_FORMATTER = T.let(T.unsafe(nil), Proc)
+# Answers the body as it is, for a format nothing is registered for,
+# +:binary+ among them. A module like the formatters registered here,
+# rather than a lambda: a lambda carries the self it was written under, so
+# it cannot be frozen all the way down.
+#
+# Rack takes only Strings, so any other body is one the format cannot
+# render, and raises as a registered formatter does: Middleware::Formatter
+# answers in the default format when the client chose the format, and
+# with a 500 otherwise, rather than hand the server a chunk it cannot
+# write.
+#
+# pkg:gem/grape#lib/grape/formatter.rb:19
+module Grape::Formatter::DEFAULT_LAMBDA_FORMATTER
+  class << self
+    # pkg:gem/grape#lib/grape/formatter.rb:20
+    def call(obj, env); end
+  end
+end
 
 # pkg:gem/grape#lib/grape/formatter/json.rb:5
 class Grape::Formatter::Json < ::Grape::Formatter::Base
@@ -2895,10 +4002,20 @@ class Grape::Formatter::Xml < ::Grape::Formatter::Base
   class << self
     # pkg:gem/grape#lib/grape/formatter/xml.rb:6
     def call(object, _env); end
+
+    # Whether ActiveSupport's +to_xml+ can run. It renders with the builder
+    # gem, which neither ActiveSupport nor Grape depends on, so an app has
+    # it only when its Gemfile or Rails brings it. Asked when an API
+    # compiles: the gem, when it is there, is loaded then rather than by the
+    # first XML response. A miss is remembered, because a failed +require+
+    # searches the whole load path again, about 110 µs each time.
+    #
+    # pkg:gem/grape#lib/grape/formatter/xml.rb:18
+    def renders?; end
   end
 end
 
-# pkg:gem/grape#lib/grape.rb:72
+# pkg:gem/grape#lib/grape.rb:82
 Grape::HTTP_SUPPORTED_METHODS = T.let(T.unsafe(nil), Array)
 
 # Since multi_json 1.21.0, MultiJSON.dump is deprecated in favor of
@@ -2912,7 +4029,7 @@ Grape::HTTP_SUPPORTED_METHODS = T.let(T.unsafe(nil), Array)
 # pkg:gem/grape#lib/grape/json.rb:43
 Grape::Json = JSON
 
-# pkg:gem/grape#lib/grape.rb:116
+# pkg:gem/grape#lib/grape/api/instance.rb:21
 module Grape::Middleware; end
 
 # pkg:gem/grape#lib/grape/api/instance.rb:21
@@ -3034,7 +4151,7 @@ class Grape::Middleware::Base
   # Called after the application is called in the middleware lifecycle.
   # @return [Response, nil] a Rack SPEC response, or nil to keep the application's.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:53
+  # pkg:gem/grape#lib/grape/middleware/base.rb:61
   def after; end
 
   # pkg:gem/grape#lib/grape/middleware/base.rb:8
@@ -3043,50 +4160,55 @@ class Grape::Middleware::Base
   # @abstract
   # Called before the application is called in the middleware lifecycle.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:48
+  # pkg:gem/grape#lib/grape/middleware/base.rb:56
   def before; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:28
+  # pkg:gem/grape#lib/grape/middleware/base.rb:36
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:32
+  # pkg:gem/grape#lib/grape/middleware/base.rb:40
   def call!(env); end
 
   # pkg:gem/grape#lib/grape/middleware/base.rb:8
   def config; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:59
+  # pkg:gem/grape#lib/grape/middleware/base.rb:67
   def context; end
 
   # pkg:gem/grape#lib/grape/middleware/base.rb:8
   def env; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:8
+  # The options as a frozen Hash. A middleware with an +Options+ Data
+  # builds it when first asked: Grape's own read {#config}, and every
+  # endpoint builds its own middlewares, so building it up front held a
+  # copy of each one's config per endpoint that nothing read.
+  #
+  # pkg:gem/grape#lib/grape/middleware/base.rb:32
   def options; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:69
+  # pkg:gem/grape#lib/grape/middleware/base.rb:77
   def query_params; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:55
+  # pkg:gem/grape#lib/grape/middleware/base.rb:63
   def rack_request; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:63
+  # pkg:gem/grape#lib/grape/middleware/base.rb:71
   def response; end
 
   private
 
   # Same idea as {#options_data_class} for the legacy DEFAULT_OPTIONS Hash.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:114
+  # pkg:gem/grape#lib/grape/middleware/base.rb:122
   def default_options_constant; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:97
+  # pkg:gem/grape#lib/grape/middleware/base.rb:105
   def merge_default_options(options); end
 
   # +response+ is a Rack triplet, unless +after+ or the app handed back a
   # Rack::Response.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:90
+  # pkg:gem/grape#lib/grape/middleware/base.rb:98
   def merge_headers(response); end
 
   # self.class::Options honours middleware inheritance (e.g. Versioner::Path
@@ -3094,7 +4216,7 @@ class Grape::Middleware::Base
   # top-level ::Options on Object. Absent an own/inherited Options class,
   # the lookup raises NameError and we fall back to the legacy path.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:107
+  # pkg:gem/grape#lib/grape/middleware/base.rb:115
   def options_data_class; end
 
   # Runs what the middleware does once the app has answered. An error it
@@ -3102,10 +4224,10 @@ class Grape::Middleware::Base
   # turns it into a 500 without logging it, so this may be the only trace
   # of it.
   #
-  # pkg:gem/grape#lib/grape/middleware/base.rb:81
+  # pkg:gem/grape#lib/grape/middleware/base.rb:89
   def reporting_after_errors; end
 
-  # pkg:gem/grape#lib/grape/middleware/base.rb:120
+  # pkg:gem/grape#lib/grape/middleware/base.rb:128
   def try_scrub(obj); end
 end
 
@@ -3113,21 +4235,16 @@ end
 class Grape::Middleware::Error < ::Grape::Middleware::Base
   include ::Grape::Middleware::PrecomputedContentTypes
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:56
-  def initialize(app, **options); end
-
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
+  # Written out rather than delegated: rendering an error reads most of
+  # them, and a +def_delegator+ method checks +defined?+ on every call.
+  # Read off +config+ rather than copied into ivars, which made the
+  # middleware 21 ivars wide: each endpoint's instance took a 320-byte
+  # slot, and so did the copy #respond takes for every error response.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:43
   def all_rescue_handler; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:44
   def base_only_rescue_handlers; end
 
   # Base#call copies the middleware for every request so that #call! can
@@ -3135,112 +4252,64 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # request that goes through without one is answered by the one instance
   # the stack built, and a copy is taken once there is an error to render.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:66
+  # pkg:gem/grape#lib/grape/middleware/error.rb:74
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:70
+  # pkg:gem/grape#lib/grape/middleware/error.rb:78
   def call!(env); end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:45
   def default_error_formatter; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:46
   def default_message; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:47
   def default_status; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:48
   def error_formatters; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:49
   def format; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:50
   def grape_exceptions_rescue_handler; end
 
   # +:backtrace+ / +:original_exception+ on the rescue options become
   # +#include_backtrace+ / +#include_original_exception+ on the middleware,
   # which is what the formatter call site reads.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:47
+  # pkg:gem/grape#lib/grape/middleware/error.rb:60
   def include_backtrace; end
 
-  # +:backtrace+ / +:original_exception+ on the rescue options become
-  # +#include_backtrace+ / +#include_original_exception+ on the middleware,
-  # which is what the formatter call site reads.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:47
+  # pkg:gem/grape#lib/grape/middleware/error.rb:61
   def include_original_exception; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:51
   def internal_grape_exceptions_rescue_handler; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:52
   def rescue_all; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:53
   def rescue_grape_exceptions; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:54
   def rescue_handlers; end
 
-  # Read off ivars rather than delegated into +config+: rendering an error
-  # asks for most of them, and each delegator cost a Forwardable frame plus
-  # a Data reader for a value that was fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:39
+  # pkg:gem/grape#lib/grape/middleware/error.rb:55
   def rescue_options; end
 
   protected
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:84
+  # pkg:gem/grape#lib/grape/middleware/error.rb:92
   def render_raised(env, exception); end
 
   # What #respond hands a thrown error or a raised exception to: a copy of
   # the middleware, holding the request's env for the rendering below.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:79
+  # pkg:gem/grape#lib/grape/middleware/error.rb:87
   def render_thrown(env, error); end
 
   private
@@ -3250,45 +4319,38 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # to a receiver that instance_exec cannot change, so it is called as it
   # is rather than turned into a Proc first.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:370
+  # pkg:gem/grape#lib/grape/middleware/error.rb:397
   def call_rescue_handler(callable, error, endpoint); end
+
+  # A +default_error_formatter+ standing in for a format with no error
+  # formatter of its own renders a document in the format it is
+  # registered under, which the request format's media type does not
+  # describe: +default_error_formatter :json+ in a +format :xls+ API was
+  # labelled application/vnd.ms-excel. Txt is left to the request format:
+  # its bare message is valid Markdown, and is escaped for text/html.
+  #
+  # pkg:gem/grape#lib/grape/middleware/error.rb:179
+  def default_error_media_type; end
 
   # No +backtrace:+: #resolved_backtrace reads it off +original_exception+
   # when the API asked for one, and only then, since building it is the
   # dearest part of rendering the error.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:276
+  # pkg:gem/grape#lib/grape/middleware/error.rb:291
   def default_rescue_handler(exception); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:422
+  # pkg:gem/grape#lib/grape/middleware/error.rb:449
   def error!(message, status = T.unsafe(nil), headers = T.unsafe(nil), backtrace = T.unsafe(nil), original_exception = T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:431
+  # pkg:gem/grape#lib/grape/middleware/error.rb:458
   def error?(response); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:180
-  def error_response(error = T.unsafe(nil)); end
-
-  # The content type the error renders as, under any +headers+ it carries.
+  # The media type an error is labelled with: the one its formatter names,
+  # such as RFC 9457's +application/problem+json+, else the request
+  # format's. A Proc formatter names none.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:194
-  def error_response_headers(headers); end
-
-  # Publish an exception Grape swallowed, on both keys. +grape.exception+ is
-  # Grape's own and has been set on these paths all along; +rack.exception+ is
-  # what the ecosystem actually reads to find an exception that never
-  # propagated — sentry-ruby collects +env['rack.exception'] ||
-  # env['sinatra.error']+ — so a tracker mounted above Grape keeps reporting
-  # these with no application change.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:258
-  def expose_exception(error); end
-
-  # pkg:gem/grape#lib/grape/middleware/error.rb:263
-  def failsafe_payload(headers); end
-
-  # pkg:gem/grape#lib/grape/middleware/error.rb:170
-  def find_handler(klass); end
+  # pkg:gem/grape#lib/grape/middleware/error.rb:158
+  def error_content_type; end
 
   # The registry answers nil for a format nothing is registered for, and
   # the API's +default_error_formatter+ — +ErrorFormatter::Txt+ unless the
@@ -3299,10 +4361,40 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # so it raised +UncaughtThrowError+ and the request answered with the
   # failsafe 500 rather than the 406 it named.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:164
+  # pkg:gem/grape#lib/grape/middleware/error.rb:151
+  def error_formatter; end
+
+  # pkg:gem/grape#lib/grape/middleware/error.rb:195
+  def error_response(error = T.unsafe(nil)); end
+
+  # The content type the error renders as, under any +headers+ it carries.
+  #
+  # pkg:gem/grape#lib/grape/middleware/error.rb:209
+  def error_response_headers(headers); end
+
+  # Publish an exception Grape swallowed, on both keys. +grape.exception+ is
+  # Grape's own and has been set on these paths all along; +rack.exception+ is
+  # what the ecosystem actually reads to find an exception that never
+  # propagated — sentry-ruby collects +env['rack.exception'] ||
+  # env['sinatra.error']+ — so a tracker mounted above Grape keeps reporting
+  # these with no application change.
+  #
+  # pkg:gem/grape#lib/grape/middleware/error.rb:273
+  def expose_exception(error); end
+
+  # pkg:gem/grape#lib/grape/middleware/error.rb:278
+  def failsafe_payload(headers); end
+
+  # pkg:gem/grape#lib/grape/middleware/error.rb:185
+  def find_handler(klass); end
+
+  # pkg:gem/grape#lib/grape/middleware/error.rb:165
+  def format_error_formatter; end
+
+  # pkg:gem/grape#lib/grape/middleware/error.rb:139
   def format_message(error); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:418
+  # pkg:gem/grape#lib/grape/middleware/error.rb:445
   def framework_default(endpoint); end
 
   # +rescue_from :grape_exceptions+ is an opt-in to keep Grape's own errors
@@ -3323,7 +4415,7 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # InvalidVersionHeader is left alone: it must keep reaching Rack so the
   # next versioned route is tried.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:322
+  # pkg:gem/grape#lib/grape/middleware/error.rb:349
   def grape_exceptions_precedence_handler(klass, registered_entry); end
 
   # Escaping must key off the media type only, case-insensitively. Comparing
@@ -3334,26 +4426,17 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # places (a registered content type, or a custom Content-Type passed to
   # error!/rescue_from), but they all render here.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:152
+  # pkg:gem/grape#lib/grape/middleware/error.rb:135
   def html_content_type?(content_type); end
 
+  # pkg:gem/grape#lib/grape/middleware/error.rb:169
+  def named_content_type(formatter); end
+
   # +headers+ is handed over as it is: Rack::Response copies it into a
-  # Headers of its own on every supported Rack (Rack 2.2 through
-  # +HeaderHash[]+, which only adopts a Hash that already is one), and every
-  # caller builds it fresh for this response.
+  # Headers of its own, and every caller builds it fresh for this response.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:140
+  # pkg:gem/grape#lib/grape/middleware/error.rb:123
   def rack_response(status, headers, message); end
-
-  # What an error response is rendered with.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:103
-  def read_rendering_config(config); end
-
-  # What #find_handler looks a rescue handler up in.
-  #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:92
-  def read_rescue_config(config); end
 
   # The exception is published on the rack env (see {#expose_exception}) and
   # written to +rack.errors+ so it reaches the log with no tracker installed.
@@ -3361,7 +4444,7 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # deferring the logging to the application is not an option when the
   # application's own error rendering is what broke.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:234
+  # pkg:gem/grape#lib/grape/middleware/error.rb:249
   def record_rendering_failure(error); end
 
   # Route an exception raised inside a +rescue_from+ block.
@@ -3377,18 +4460,27 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   #   in via +rescue_from :internal_grape_exceptions+ or, failing
   #   that, applies the framework default.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:392
+  # pkg:gem/grape#lib/grape/middleware/error.rb:419
   def redispatch(error, endpoint, already_redispatched); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:285
+  # An exception raised in a +rescue_from+ block is never handed to a
+  # catch-all, so the +:all+ entry does not end the scan: an enclosing
+  # scope's handler still takes it.
+  #
+  # pkg:gem/grape#lib/grape/middleware/error.rb:303
   def registered_rescue_handler(klass); end
 
   # The matched entry rather than just its handler, so callers can tell
   # *which* class matched — see {#grape_exceptions_precedence_handler}.
+  #
+  # Nil once the scan reaches the +:all+ entry of the nearest scope that
+  # declared +rescue_from :all+ (see InheritableSetting#rescue_handlers):
+  # what it catches goes to the catch-all, after #find_handler's Grape
+  # exception checks, rather than to an enclosing scope's handler.
   # @return [Array(Class, #call), nil]
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:292
-  def registered_rescue_handler_entry(klass); end
+  # pkg:gem/grape#lib/grape/middleware/error.rb:315
+  def registered_rescue_handler_entry(klass, catch_all: T.unsafe(nil)); end
 
   # First retry the API's own format with the framework's InternalServerError,
   # whose message is a static string and so cannot be what defeated the first
@@ -3397,7 +4489,7 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # {#format_message} directly rather than re-entering {#error_response}, so
   # this path cannot recurse.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:245
+  # pkg:gem/grape#lib/grape/middleware/error.rb:260
   def render_failsafe_response; end
 
   # An error formatter that raises on its payload would take the exception
@@ -3409,16 +4501,16 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # +Grape.config.raise_rendering_errors+ opts back out, for an application
   # that would rather have the exception propagate as it did before.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:220
+  # pkg:gem/grape#lib/grape/middleware/error.rb:235
   def render_response(payload); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:297
+  # pkg:gem/grape#lib/grape/middleware/error.rb:324
   def rescue_handler_entry_from(handlers); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:341
+  # pkg:gem/grape#lib/grape/middleware/error.rb:368
   def rescue_handler_for_any_class(klass); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:333
+  # pkg:gem/grape#lib/grape/middleware/error.rb:360
   def rescue_handler_for_grape_exception(klass); end
 
   # The backtrace an error formatter is handed. Assembled only when the API
@@ -3427,7 +4519,7 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # of location strings — and every built-in formatter drops it otherwise.
   # A formatter that wants one regardless still has +original_exception+.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:206
+  # pkg:gem/grape#lib/grape/middleware/error.rb:221
   def resolved_backtrace(raw); end
 
   # Whether the app answered is recorded rather than returned from inside
@@ -3439,10 +4531,10 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # taken inside the +catch+, so it is rendered where a thrown error is and
   # never reaches a +rescue_from+ handler, the +:all+ one included.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:122
+  # pkg:gem/grape#lib/grape/middleware/error.rb:107
   def respond(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/error.rb:348
+  # pkg:gem/grape#lib/grape/middleware/error.rb:375
   def run_rescue_handler(handler, error, endpoint, redispatched: T.unsafe(nil)); end
 
   # The unrecognised-error path. Exposes the original exception on
@@ -3454,21 +4546,21 @@ class Grape::Middleware::Error < ::Grape::Middleware::Base
   # message. The framework deliberately does no logging of its own
   # here; that's the application's call.
   #
-  # pkg:gem/grape#lib/grape/middleware/error.rb:411
+  # pkg:gem/grape#lib/grape/middleware/error.rb:438
   def safe_default(error, endpoint); end
 end
 
-# pkg:gem/grape#lib/grape/middleware/error.rb:54
+# pkg:gem/grape#lib/grape/middleware/error.rb:68
 Grape::Middleware::Error::FAILSAFE_CONTENT_TYPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/grape#lib/grape/middleware/error.rb:53
+# pkg:gem/grape#lib/grape/middleware/error.rb:67
 Grape::Middleware::Error::FAILSAFE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Emitted by {#render_failsafe_response} once even the framework's own message
 # could not be rendered. Deliberately built without a formatter, an i18n
 # lookup or anything else that could be the thing that is broken.
 #
-# pkg:gem/grape#lib/grape/middleware/error.rb:52
+# pkg:gem/grape#lib/grape/middleware/error.rb:66
 Grape::Middleware::Error::FAILSAFE_STATUS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/grape#lib/grape/middleware/error.rb:8
@@ -3555,7 +4647,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # back to a format, so it warms +mime_types+ itself rather than making
   # every content-type-aware middleware build a table none of them read.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:80
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:96
   def initialize(app, **options); end
 
   # Base#call copies the middleware per request so #before and #after can
@@ -3563,10 +4655,10 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # neither: it passes the env along and answers from the one instance the
   # stack built.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:95
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:112
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:99
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:116
   def call!(env); end
 
   # Read off ivars rather than delegated into +config+ on every request:
@@ -3575,7 +4667,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # a Forwardable frame plus a Data reader for a value that was frozen when
   # the middleware was built.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:75
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:91
   def default_format; end
 
   # Read off ivars rather than delegated into +config+ on every request:
@@ -3584,7 +4676,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # a Forwardable frame plus a Data reader for a value that was frozen when
   # the middleware was built.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:75
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:91
   def format; end
 
   # Read off ivars rather than delegated into +config+ on every request:
@@ -3593,7 +4685,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # a Forwardable frame plus a Data reader for a value that was frozen when
   # the middleware was built.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:75
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:91
   def formatters; end
 
   # Read off ivars rather than delegated into +config+ on every request:
@@ -3602,7 +4694,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # a Forwardable frame plus a Data reader for a value that was frozen when
   # the middleware was built.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:75
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:91
   def parsers; end
 
   private
@@ -3610,7 +4702,7 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # The format a body of +media_type+ is read as, thrown as an error
   # response when it cannot be read at all.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:266
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:284
   def body_format(env, media_type); end
 
   # Whether the request carries a body at all, read off the env alone. Every
@@ -3619,19 +4711,19 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # CONTENT_TYPE is parsed or a Rack::Request is built. The env key is
   # spelled out: on Rack 3, +Rack::CONTENT_LENGTH+ names the response header.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:296
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:314
   def body_given?(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:124
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:141
   def build_formatted_response(env, status, headers, bodies, negotiated); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:110
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:127
   def context; end
 
   # The name the API declared +fmt+ under when the request used another
   # one for it (see Grape::ContentTypes::FORMAT_SYNONYMS), or nil.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:332
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:350
   def declared_synonym(fmt); end
 
   # Set the content type header for the API format if it is not already present.
@@ -3646,10 +4738,10 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # @param headers [Hash] the response headers, mutated in place
   # @return [void]
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:211
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:229
   def ensure_content_type!(env, headers); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:110
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:127
   def env; end
 
   # A format the client negotiated -- by its Accept header, the path's
@@ -3661,18 +4753,18 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # Content-Type or another format itself, a body that does not fit is the
   # endpoint's error and still answers 500.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:170
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:187
   def falls_back?(env, negotiated, content_type_given); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:195
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:213
   def fetch_formatter(env, headers); end
 
   # Nil when the default format cannot render the body either.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:175
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:192
   def format_as_default(env, status, headers, bodies); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:148
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:165
   def format_bodies(env, headers, bodies); end
 
   # Only the extension is scrubbed, and only once the path turns out to have
@@ -3681,13 +4773,18 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # sits at the same place before and after scrubbing. The overwhelming
   # majority of paths carry no extension and now skip the scrub entirely.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:317
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:335
   def format_from_extension(env); end
 
-  # The keys are registered media types -- valid strings, which scrubbing
-  # leaves alone -- so only a miss needs the header scrubbed.
+  # The keys are valid strings, which scrubbing leaves alone, so only a
+  # miss needs the header scrubbed.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:372
+  # A header versioner has already read the format a vendor media type
+  # names, the +json+ of +application/vnd.foo-v1+json+, which no
+  # registered media type matches. It is taken when the API declares it;
+  # one the API does not declare goes on to the Accept header as before.
+  #
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:395
   def format_from_header(env); end
 
   # +?format=+ can only be there when there is a query string at all, so
@@ -3700,26 +4797,27 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # a request with a query string does, and one the endpoint may never ask
   # for -- is left to whoever reads the params.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:360
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:378
   def format_from_query(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:114
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:131
   def format_response(env, response, negotiated); end
 
   # Guards on +listening?+ so that with no subscriber the payload Hash and
   # notification machinery are skipped and the block runs directly (no added
-  # allocations); the block is forwarded anonymously.
+  # allocations); the block is forwarded anonymously. With
+  # +Grape.config.instrumentation+ off, +listening?+ isn't asked either.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:189
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:207
   def instrument_format_response(env, formatter, &); end
 
   # A body parsed into a Hash joins the form params Rack::Request reads,
   # as a form body Rack parsed itself would.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:255
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:273
   def merge_form_hash(env, parsed); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:302
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:320
   def negotiate_content_type(env); end
 
   # The extension is the tail of the request path, so PATH_INFO answers it
@@ -3730,25 +4828,25 @@ class Grape::Middleware::Formatter < ::Grape::Middleware::Base
   # than +blank?+: the path is not scrubbed yet, and a regexp match on an
   # invalid byte sequence raises.
   #
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:344
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:362
   def path_for_extension(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:110
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:127
   def query_params; end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:110
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:127
   def rack_request; end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:218
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:236
   def read_body_input(env); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:239
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:257
   def read_rack_input(env, body, media_type); end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:110
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:127
   def response; end
 
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:156
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:173
   def stream_response(status, headers, bodies); end
 
   class << self
@@ -3774,8 +4872,17 @@ Grape::Middleware::Formatter::ALL_MEDIA_TYPES = T.let(T.unsafe(nil), String)
 # for a Rack::Request. QUERY is here because its content *is* the query
 # (RFC 10008, Section 2), not an optional payload.
 #
-# pkg:gem/grape#lib/grape/middleware/formatter.rb:57
+# pkg:gem/grape#lib/grape/middleware/formatter.rb:73
 Grape::Middleware::Formatter::BODY_CARRYING_METHODS = T.let(T.unsafe(nil), Array)
+
+# The Accept header an HTTP client sends with every request unless it
+# is told otherwise, for the clients that send a list: axios and
+# Angular's HttpClient, jQuery asked for JSON, and HTTPie. Matching a
+# list against the registered media types costs more than the rest of
+# a small request does.
+#
+# pkg:gem/grape#lib/grape/middleware/formatter.rb:39
+Grape::Middleware::Formatter::COMMON_ACCEPT_HEADERS = T.let(T.unsafe(nil), Array)
 
 # The query param that names the format. See #format_from_query.
 #
@@ -3788,28 +4895,31 @@ Grape::Middleware::Formatter::FORMAT_PARAM = T.let(T.unsafe(nil), String)
 # depth cost about 25 µs -- paid by every malformed body, since the
 # built-in parsers report one as InvalidMessageBody.
 #
-# pkg:gem/grape#lib/grape/middleware/formatter.rb:284
+# pkg:gem/grape#lib/grape/middleware/formatter.rb:302
 module Grape::Middleware::Formatter::ForeignParserError
   class << self
-    # pkg:gem/grape#lib/grape/middleware/formatter.rb:285
+    # pkg:gem/grape#lib/grape/middleware/formatter.rb:303
     def ===(exception); end
   end
 end
 
 # +format_for_accept+ answers from the header and +mime_types+ alone. A
 # client that names the format it wants sends one of those media types as
-# it is registered (+application/json+), and most others send +*/*+ or
-# nothing, so those answers are worked out once instead of re-running
-# Rack's q-value match on every request. Any other header misses and is
-# negotiated as before; only registered media types are keys, so a client
-# cannot grow a table.
+# it is registered (+application/json+), and most others send +*/*+,
+# nothing or one of COMMON_ACCEPT_HEADERS, so those answers are worked
+# out once instead of re-running Rack's q-value match on every request.
+# Any other header misses and is negotiated as before; a request never
+# adds a key, so a client cannot grow a table.
 #
 # Shared per +mime_types+, which Grape::ContentTypes already shares per
-# content-type registry: every endpoint builds its own formatter.
+# content-type registry: every endpoint builds its own formatter. Keyed
+# by identity: two APIs declaring the same media types in another order
+# have tables that are equal as Hashes, and a header naming several
+# media types is answered by the one declared first.
 #
-# pkg:gem/grape#lib/grape/middleware/formatter.rb:44
+# pkg:gem/grape#lib/grape/middleware/formatter.rb:58
 class Grape::Middleware::Formatter::FormatForAcceptCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/middleware/formatter.rb:45
+  # pkg:gem/grape#lib/grape/middleware/formatter.rb:59
   def initialize; end
 end
 
@@ -3858,7 +4968,7 @@ end
 # CONTENT_TYPE is missing or empty, and a body like that was never left
 # to Rack.
 #
-# pkg:gem/grape#lib/grape/middleware/formatter.rb:68
+# pkg:gem/grape#lib/grape/middleware/formatter.rb:84
 Grape::Middleware::Formatter::RACK_PARSED_MEDIA_TYPES = T.let(T.unsafe(nil), Array)
 
 # Include in a middleware subclass that needs content-type negotiation.
@@ -3923,36 +5033,36 @@ class Grape::Middleware::Stack
   include ::Enumerable
   extend ::Forwardable
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:61
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:62
   def initialize; end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:59
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:60
   def [](*, **, &); end
 
   # @return [Rack::Builder] the builder object with our middlewares applied
   #
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:94
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:95
   def build; end
 
   # @description Add middlewares with :use operation to the stack. Store others with :insert_* operation for later
   # @param [Array] other_specs An array of middleware specifications (e.g. [[:use, klass, nil], [:insert_before, *args, block]])
   #
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:103
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:104
   def concat(other_specs); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:59
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:60
   def each(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:66
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:67
   def insert(index, klass, *args, &block); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:73
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:74
   def insert_after(index, *, **, &); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:71
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:72
   def insert_before(index, klass, *args, &block); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:59
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:60
   def last(*, **, &); end
 
   # Each spec ends in the block its operation was given, +nil+ when there
@@ -3960,30 +5070,30 @@ class Grape::Middleware::Stack
   # as the last argument, such as a callable the middleware is configured
   # with, for the block.
   #
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:87
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:88
   def merge_with(middleware_specs); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:57
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:58
   def middlewares; end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:57
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:58
   def middlewares=(_arg0); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:57
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:58
   def others; end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:57
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:58
   def others=(_arg0); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:59
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:60
   def size(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:78
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:79
   def use(klass, *args, &block); end
 
   protected
 
-  # pkg:gem/grape#lib/grape/middleware/stack.rb:111
+  # pkg:gem/grape#lib/grape/middleware/stack.rb:112
   def assert_index(index, where); end
 end
 
@@ -4025,6 +5135,38 @@ class Grape::Middleware::Stack::Middleware
   # pkg:gem/grape#lib/grape/middleware/stack.rb:19
   def name; end
 end
+
+# Closes and unlinks a request's multipart tempfiles once its response is
+# closed, or as soon as an exception escapes, as Rack::TempfileReaper does.
+# Rack's multipart parser lists the tempfiles it creates in
+# +rack.tempfiles+, so this looks there once the app has answered and
+# wraps the body only when there are some. Rack's reaper allocates the
+# Array and the BodyProxy for every request, and most requests upload
+# nothing. A tempfile created after the response was returned, by a body
+# that parses the upload as it is streamed, is left to garbage collection,
+# as it was before Grape reaped them.
+#
+# The parser only fills that list in once it has read the whole body. The
+# files of one it gives up on, cut short or holding more files than Rack
+# allows, would be missing from it, so a multipart request's tempfiles are
+# listed as they are created.
+#
+# pkg:gem/grape#lib/grape/middleware/tempfile_reaper.rb:19
+class Grape::Middleware::TempfileReaper
+  # pkg:gem/grape#lib/grape/middleware/tempfile_reaper.rb:23
+  def initialize(app); end
+
+  # pkg:gem/grape#lib/grape/middleware/tempfile_reaper.rb:27
+  def call(env); end
+
+  private
+
+  # pkg:gem/grape#lib/grape/middleware/tempfile_reaper.rb:46
+  def list_tempfiles_as_created(env); end
+end
+
+# pkg:gem/grape#lib/grape/middleware/tempfile_reaper.rb:20
+Grape::Middleware::TempfileReaper::MULTIPART = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/grape#lib/grape/middleware/versioner.rb:13
 module Grape::Middleware::Versioner
@@ -4077,15 +5219,15 @@ class Grape::Middleware::Versioner::Base < ::Grape::Middleware::Base
   include ::Grape::Middleware::PrecomputedContentTypes
   extend ::Forwardable
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:38
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:43
   def initialize(app, **options); end
 
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:28
   def available_media_types; end
 
   # Read off ivars rather than delegated through +version_options+ into
-  # +config+: the versioners ask for +vendor+, +strict+ or +parameter+ on
-  # every request, and each read went two Forwardable frames and two Data
+  # +config+: the versioners ask for +vendor+ or +strict+ on every
+  # request, and each read went two Forwardable frames and two Data
   # readers deep for a value fixed when the middleware was built.
   #
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:34
@@ -4097,37 +5239,32 @@ class Grape::Middleware::Versioner::Base < ::Grape::Middleware::Base
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:36
   def mount_path(*, **, &); end
 
-  # Read off ivars rather than delegated through +version_options+ into
-  # +config+: the versioners ask for +vendor+, +strict+ or +parameter+ on
-  # every request, and each read went two Forwardable frames and two Data
-  # readers deep for a value fixed when the middleware was built.
-  #
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:34
-  def parameter; end
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:41
+  def parameter(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:52
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:56
   def potential_version_match?(potential_version); end
 
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:36
   def prefix(*, **, &); end
 
   # Read off ivars rather than delegated through +version_options+ into
-  # +config+: the versioners ask for +vendor+, +strict+ or +parameter+ on
-  # every request, and each read went two Forwardable frames and two Data
+  # +config+: the versioners ask for +vendor+ or +strict+ on every
+  # request, and each read went two Forwardable frames and two Data
   # readers deep for a value fixed when the middleware was built.
   #
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:34
   def strict; end
 
   # Read off ivars rather than delegated through +version_options+ into
-  # +config+: the versioners ask for +vendor+, +strict+ or +parameter+ on
-  # every request, and each read went two Forwardable frames and two Data
+  # +config+: the versioners ask for +vendor+ or +strict+ on every
+  # request, and each read went two Forwardable frames and two Data
   # readers deep for a value fixed when the middleware was built.
   #
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:34
   def vendor; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:56
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:60
   def version_not_found!; end
 
   # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:36
@@ -4140,10 +5277,10 @@ class Grape::Middleware::Versioner::Base < ::Grape::Middleware::Base
 
   # +base+ with each content type's extension, then +base+ alone.
   #
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:75
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:79
   def append_media_types(media_types, base); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:62
+  # pkg:gem/grape#lib/grape/middleware/versioner/base.rb:66
   def build_available_media_types; end
 
   class << self
@@ -4214,10 +5351,10 @@ end
 #
 # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:24
 class Grape::Middleware::Versioner::Header < ::Grape::Middleware::Versioner::Base
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:55
-  def initialize(app, **options); end
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:96
+  def initialize(app, declared_content_types: T.unsafe(nil), content_types: T.unsafe(nil), **); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:74
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:118
   def before; end
 
   # Base#call copies the middleware per request so #before can keep the
@@ -4227,7 +5364,7 @@ class Grape::Middleware::Versioner::Header < ::Grape::Middleware::Versioner::Bas
   # media type is recorded and the app called from the one instance the
   # stack built. Any other request goes through #before.
   #
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:66
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:110
   def call(env); end
 
   private
@@ -4235,43 +5372,49 @@ class Grape::Middleware::Versioner::Header < ::Grape::Middleware::Versioner::Bas
   # Scrubbed of any bytes its encoding does not allow: +blank?+,
   # +downcase+ and Rack's q-value parsing all raise on one.
   #
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:104
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:153
   def accept_header; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:115
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:164
   def accept_header_check!; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:143
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:124
+  def append_media_types(media_types, base); end
+
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:196
   def fail!; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:135
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:188
   def invalid_accept_header!(message); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:139
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:192
   def invalid_version_header!(message); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:90
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:139
   def match_best_quality_media_type!; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:127
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:176
   def q_values_mime_types; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:80
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:129
   def record_media_type(env, media_type); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:108
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:157
   def strict_header_checks!; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:150
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:184
+  def supported_format?(mime_type); end
+
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:205
   def vendor_not_found!(media_types); end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:131
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:180
   def version_and_vendor?; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:121
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:170
   def version_and_vendor_check!; end
 
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:156
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:211
   def version_not_found!(media_types); end
 end
 
@@ -4281,6 +5424,20 @@ end
 #
 # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:28
 Grape::Middleware::Versioner::Header::COMMON_ACCEPT_HEADERS = T.let(T.unsafe(nil), Array)
+
+# Each endpoint builds a versioner, but endpoints with the same
+# declared content types can share the mapping from subtype to format.
+#
+# pkg:gem/grape#lib/grape/middleware/versioner/header.rb:75
+class Grape::Middleware::Versioner::Header::CompoundFormatsCache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:76
+  def initialize; end
+
+  private
+
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:86
+  def compound_formats(types); end
+end
 
 # +MediaType.best_quality+ answers from the header and
 # +available_media_types+ alone, and the latter is fixed once the
@@ -4296,9 +5453,26 @@ Grape::Middleware::Versioner::Header::COMMON_ACCEPT_HEADERS = T.let(T.unsafe(nil
 # key is a frozen copy, as the middleware's own list stays reachable
 # through +available_media_types+.
 #
-# pkg:gem/grape#lib/grape/middleware/versioner/header.rb:43
+# pkg:gem/grape#lib/grape/middleware/versioner/header.rb:44
 class Grape::Middleware::Versioner::Header::MediaTypeForAcceptCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:44
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:45
+  def initialize; end
+end
+
+# pkg:gem/grape#lib/grape/middleware/versioner/header.rb:29
+Grape::Middleware::Versioner::Header::NO_COMPOUND_FORMATS = T.let(T.unsafe(nil), Hash)
+
+# A vendor media type names a version, and its suffix a format, as in
+# +application/vnd.acme-v1+csv+. The version is read only out of a
+# media type whose suffix is recognized, so the versioner recognizes
+# Grape's default formats, which a client may name whatever the API
+# declares, and every format the API declares. Whether the API serves
+# it is the formatter's call. Shared per declared content types, as
+# each endpoint builds its own versioner.
+#
+# pkg:gem/grape#lib/grape/middleware/versioner/header.rb:64
+class Grape::Middleware::Versioner::Header::RecognizedContentTypesCache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/middleware/versioner/header.rb:65
   def initialize; end
 end
 
@@ -4318,8 +5492,14 @@ end
 #
 # pkg:gem/grape#lib/grape/middleware/versioner/param.rb:19
 class Grape::Middleware::Versioner::Param < ::Grape::Middleware::Versioner::Base
-  # pkg:gem/grape#lib/grape/middleware/versioner/param.rb:20
+  # pkg:gem/grape#lib/grape/middleware/versioner/param.rb:22
+  def initialize(app, **); end
+
+  # pkg:gem/grape#lib/grape/middleware/versioner/param.rb:27
   def before; end
+
+  # pkg:gem/grape#lib/grape/middleware/versioner/param.rb:20
+  def parameter; end
 end
 
 # This middleware sets various version related rack environment variables
@@ -4364,12 +5544,12 @@ class Grape::Middleware::Versioner::Path < ::Grape::Middleware::Versioner::Base
   # the normalize, prefix-strip and slice below for the same answer.
   #
   # Nil, and the path parsed as before, when there are no routing args at
-  # all (the middleware used outside a Grape router) and for the greedy
-  # routes behind auto-OPTIONS and 405, which capture nothing. An Array
-  # means the route declared a +:version+ segment of its own on top of the
-  # versioning one: Mustermann then reports the capture as every position
-  # it matched rather than the single segment recorded here, so that too
-  # is left to the path parse.
+  # all (the middleware used outside a Grape router) and for the
+  # allowed-methods routes behind auto-OPTIONS and 405, which capture
+  # nothing. An Array means the route declared a +:version+ segment of its
+  # own on top of the versioning one: Mustermann then reports the capture
+  # as every position it matched rather than the single segment recorded
+  # here, so that too is left to the path parse.
   #
   # pkg:gem/grape#lib/grape/middleware/versioner/path.rb:68
   def routed_version(env); end
@@ -4505,7 +5685,13 @@ end
 # pkg:gem/grape#lib/grape/params_builder/hashie_mash.rb:5
 class Grape::ParamsBuilder::HashieMash < ::Grape::ParamsBuilder::Base
   class << self
-    # pkg:gem/grape#lib/grape/params_builder/hashie_mash.rb:6
+    # Since Hashie 6, a Mash turns only plain Hashes into nested Mashes and
+    # keeps a Hash subclass as it is. Rack parses nested query and form
+    # params into Rack::QueryParser::Params, a Hash subclass, so they are
+    # rebuilt as plain Hashes first. The Mash turns the Symbol keys back
+    # into Strings.
+    #
+    # pkg:gem/grape#lib/grape/params_builder/hashie_mash.rb:11
     def call(params); end
   end
 end
@@ -4562,7 +5748,13 @@ end
 # pkg:gem/grape#lib/grape/parser/xml.rb:5
 class Grape::Parser::Xml < ::Grape::Parser::Base
   class << self
-    # pkg:gem/grape#lib/grape/parser/xml.rb:6
+    # A LoadError is the XML backend missing: ActiveSupport::XmlMini parses
+    # with REXML, a bundled gem rather than a default one, so an app has it
+    # only when its Gemfile names it. Unrescued, it went past every
+    # +rescue_from+, which handle StandardError. A server that cannot read
+    # XML answers 415, as an API that does not accept XML does.
+    #
+    # pkg:gem/grape#lib/grape/parser/xml.rb:11
     def call(object, _env); end
   end
 end
@@ -4619,7 +5811,7 @@ class Grape::PrecompiledJson
   def to_s; end
 end
 
-# pkg:gem/grape#lib/grape.rb:116
+# pkg:gem/grape#lib/grape.rb:112
 module Grape::Presenters; end
 
 # pkg:gem/grape#lib/grape/presenters/presenter.rb:5
@@ -4633,23 +5825,21 @@ end
 # The HTTP QUERY method (RFC 10008): a safe, idempotent request whose content
 # carries the query. Rack has no constant for it yet, hence the literal.
 #
-# pkg:gem/grape#lib/grape.rb:70
+# pkg:gem/grape#lib/grape.rb:80
 Grape::QUERY = T.let(T.unsafe(nil), String)
 
 # Rack errors that should be rescued and wrapped as Grape::Exceptions::RequestError.
-# Rack 3.1.0 introduced Rack::BadRequest as a marker module included by all bad request
-# exception classes, allowing a single rescue entry to cover them all.
-# Before, these errors are raised as individual exception classes.
+# Rack::BadRequest is a marker module every Rack bad-request exception includes.
 #
-# pkg:gem/grape#lib/grape.rb:87
+# pkg:gem/grape#lib/grape.rb:95
 Grape::RACK_ERRORS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/grape#lib/grape/request.rb:4
 class Grape::Request < ::Rack::Request
-  # pkg:gem/grape#lib/grape/request.rb:146
+  # pkg:gem/grape#lib/grape/request.rb:87
   def initialize(env, build_params_with: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/request.rb:159
+  # pkg:gem/grape#lib/grape/request.rb:100
   def cookies; end
 
   # True once the cookie jar has been materialized (a cookie was read or
@@ -4657,19 +5847,26 @@ class Grape::Request < ::Rack::Request
   # and the Grape::Cookies allocation it triggers, when no cookie was
   # touched on the request.
   #
-  # pkg:gem/grape#lib/grape/request.rb:167
+  # pkg:gem/grape#lib/grape/request.rb:108
   def cookies?; end
 
-  # pkg:gem/grape#lib/grape/request.rb:155
+  # pkg:gem/grape#lib/grape/request.rb:96
   def headers; end
 
-  # pkg:gem/grape#lib/grape/request.rb:151
+  # pkg:gem/grape#lib/grape/request.rb:92
   def params; end
 
-  # pkg:gem/grape#lib/grape/request.rb:144
+  # Whether the client sent params, in a query string or a body. Without
+  # either, +params+ holds the route's captures alone, and finding that out
+  # does not need them built.
+  #
+  # pkg:gem/grape#lib/grape/request.rb:115
+  def params_sent?; end
+
+  # pkg:gem/grape#lib/grape/request.rb:85
   def rack_cookies; end
 
-  # pkg:gem/grape#lib/grape/request.rb:143
+  # pkg:gem/grape#lib/grape/request.rb:84
   def rack_params; end
 
   private
@@ -4679,16 +5876,21 @@ class Grape::Request < ::Rack::Request
   # `k, v` pair would be boxed into a throwaway Array on every header. A
   # two-arg block receives `k`/`v` directly and allocates nothing extra.
   #
-  # pkg:gem/grape#lib/grape/request.rb:254
+  # pkg:gem/grape#lib/grape/request.rb:212
   def build_headers; end
 
-  # +self.GET+ is the query hash Rack memoized in the env, not the copy the
-  # merge in Rack::Request#params used to hand over. Every builder Grape
-  # ships constructs a new object, so there is nothing to copy; one that
-  # returns its argument would otherwise let the writes that follow --
-  # routing args, coercions, defaults -- reach the env.
+  # Rack::Request#params is the query params merged with the form params
+  # into a new Hash, and only a request that sent both has two to merge.
+  # One that sent either is built from what Rack memoized in the env for
+  # it, and one that sent neither from NO_QUERY_PARAMS: Rack is not asked
+  # for the query params of an empty query string, which it would parse
+  # and memoize an empty Hash for.
   #
-  # pkg:gem/grape#lib/grape/request.rb:201
+  # Every builder Grape ships constructs a new object, so there is nothing
+  # to copy; one that returns its argument would otherwise let the writes
+  # that follow -- routing args, coercions, defaults -- reach the env.
+  #
+  # pkg:gem/grape#lib/grape/request.rb:154
   def build_params; end
 
   # Whether the request can have form params at all. Rack::Request#params is
@@ -4701,16 +5903,16 @@ class Grape::Request < ::Rack::Request
   # hold any. The method is deliberately not part of the test -- Rack reads
   # a form body whatever the method says.
   #
-  # pkg:gem/grape#lib/grape/request.rb:190
+  # pkg:gem/grape#lib/grape/request.rb:138
   def form_params?; end
 
   # A route reports a +version+ only when the API declared one, which is the
   # case where the captured segment is Grape's rather than the application's.
   #
-  # pkg:gem/grape#lib/grape/request.rb:243
+  # pkg:gem/grape#lib/grape/request.rb:201
   def grape_owns_version?(routing_args); end
 
-  # pkg:gem/grape#lib/grape/request.rb:209
+  # pkg:gem/grape#lib/grape/request.rb:167
   def make_params; end
 
   # The routing args carry two things that are not request params:
@@ -4729,7 +5931,7 @@ class Grape::Request < ::Rack::Request
   # so +deep_merge!+ had nothing to merge into: it replaced the value, as
   # assigning it does.
   #
-  # pkg:gem/grape#lib/grape/request.rb:232
+  # pkg:gem/grape#lib/grape/request.rb:190
   def merge_routing_args!(params, routing_args); end
 
   # Resolved on first use rather than in the constructor: a request that never
@@ -4737,22 +5939,46 @@ class Grape::Request < ::Rack::Request
   # for them -- pays neither the registry lookup nor the global config read,
   # and every request builds a Grape::Request.
   #
-  # pkg:gem/grape#lib/grape/request.rb:177
+  # pkg:gem/grape#lib/grape/request.rb:125
   def params_builder; end
+
+  # pkg:gem/grape#lib/grape/request.rb:163
+  def query_params; end
 end
+
+# The part of an env key after that prefix. A constant because Ruby builds
+# a Range on every call unless its bounds are literals.
+#
+# pkg:gem/grape#lib/grape/request.rb:9
+Grape::Request::AFTER_HTTP_PREFIX = T.let(T.unsafe(nil), Range)
 
 # Routing-args keys that are Grape's own, not request params.
 #
-# pkg:gem/grape#lib/grape/request.rb:140
+# pkg:gem/grape#lib/grape/request.rb:79
 Grape::Request::GRAPE_OWNED_ROUTING_ARGS = T.let(T.unsafe(nil), Array)
 
-# Based on rack 3 KNOWN_HEADERS
-# https://github.com/rack/rack/blob/4f15e7b814922af79605be4b02c5b7c3044ba206/lib/rack/headers.rb#L10
+# What Rack puts before the name of a request header in the env.
 #
-# pkg:gem/grape#lib/grape/request.rb:8
+# pkg:gem/grape#lib/grape/request.rb:6
+Grape::Request::HTTP_PREFIX = T.let(T.unsafe(nil), String)
+
+# Env key => header name. Rack's names are the frozen Strings
+# Rack::Headers#[]= looks up, so a known header is stored without copying.
+#
+# pkg:gem/grape#lib/grape/request.rb:74
 Grape::Request::KNOWN_HEADERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/grape#lib/grape/request.rb:141
+# pkg:gem/grape#lib/grape/request.rb:81
+Grape::Request::NO_QUERY_PARAMS = T.let(T.unsafe(nil), Hash)
+
+# Rack::Headers::KNOWN_HEADERS covers response headers only. Without the
+# request headers every client sends, #build_headers would build each of
+# their names from the env key, and Rack::Headers#[]= would downcase it again.
+#
+# pkg:gem/grape#lib/grape/request.rb:15
+Grape::Request::REQUEST_HEADERS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/grape#lib/grape/request.rb:80
 Grape::Request::ROUTE_INFO_ONLY = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/grape#lib/grape/router.rb:4
@@ -4760,31 +5986,50 @@ class Grape::Router
   # pkg:gem/grape#lib/grape/router.rb:5
   def initialize; end
 
-  # pkg:gem/grape#lib/grape/router.rb:35
+  # pkg:gem/grape#lib/grape/router.rb:43
   def append(route); end
 
-  # pkg:gem/grape#lib/grape/router.rb:39
-  def associate_routes(greedy_route); end
+  # pkg:gem/grape#lib/grape/router.rb:47
+  def associate_routes(allowed_methods_route); end
 
-  # pkg:gem/grape#lib/grape/router.rb:44
+  # pkg:gem/grape#lib/grape/router.rb:53
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/router.rb:18
+  # pkg:gem/grape#lib/grape/router.rb:19
   def compile!; end
 
-  # pkg:gem/grape#lib/grape/router.rb:61
+  # pkg:gem/grape#lib/grape/router.rb:70
   def recognize_path(input); end
 
   private
 
-  # #transaction for a path a bucket narrowed the routes for. A bucket
-  # numbers its groups its own way, so it hands over the captures numbered
-  # for its own union along with the match.
+  # A route for +method+ matched and declined this request. Its siblings -- the
+  # routes sharing this path but differing in, say, version -- are tried before
+  # the ANY routes. The auto-OPTIONS and 405 answers are not: a route matched,
+  # so the method is allowed.
   #
-  # pkg:gem/grape#lib/grape/router.rb:120
-  def bucket_transaction(bucket, input, method, env); end
+  # pkg:gem/grape#lib/grape/router.rb:190
+  def after_cascade(input, method, env, exact_route); end
 
-  # pkg:gem/grape#lib/grape/router.rb:427
+  # No route for +method+ matched, so the path may still answer another method.
+  # #rotation has nothing to add: the compiled union is the disjunction of the
+  # same patterns it walks, so a miss there is a miss here.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:175
+  def after_miss(input, method, env); end
+
+  # The allowed-methods route for +input+ out of all of them, narrowed the
+  # way #dispatch narrows a method's routes: an auto-OPTIONS is a request
+  # like any other, and walking the whole of @union for it cost more the
+  # more paths the API had.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:367
+  def allowed_methods_route_for(input); end
+
+  # A mounted Rack app answers in a plain Hash, where the case of a name
+  # matters, so this relies on the lowercase name the Rack 3 SPEC requires.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:491
   def cascade?(response); end
 
   # Releases a response the router has decided not to return. Rack requires
@@ -4794,22 +6039,31 @@ class Grape::Router
   # pkg:gem/grape#lib/grape/router.rb:225
   def close_body(response); end
 
-  # After a miss, #neighbours looks for a greedy route to answer 405 with.
-  # Walking the whole of @union for it would cost a 404 a second walk over
-  # every path, and most of that walk cannot succeed: a greedy route shares
-  # its pattern with the routes it was collected from (see
+  # What #allowed_methods_route_for narrows the allowed-methods routes
+  # with, as #optimized_routes does a method's: the table of the paths
+  # they spell out in full, and their buckets (nil when no segment splits
+  # them well), both built from the plain alternatives.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:467
+  def compile_allowed_methods_lookup(bucket_unions); end
+
+  # #after_miss looks for an allowed-methods route to answer 405 with. Walking
+  # the whole of @union for it would cost a 404 a second walk over every path,
+  # and most of that walk cannot succeed: an allowed-methods route shares its
+  # pattern with the routes it was collected from (see
   # API::Instance#collect_route_config_per_pattern), so once the union for
-  # +method+ has missed a path, the greedy route of every path +method+ has a
-  # route on has missed it too. What is left to try is the paths +method+ has
-  # no route on -- in an API where every path answers GET, none at all for a
-  # GET.
+  # +method+ has missed a path, the allowed-methods route of every path
+  # +method+ has a route on has missed it too. What is left to try is the paths
+  # +method+ has no route on -- in an API where every path answers GET, none at
+  # all for a GET.
   #
   # Built from the same members as @union, in the same order, so a path
-  # resolves to the same greedy route either way. Methods that leave the same
-  # paths uncovered -- PUT and DELETE on a member, say -- share one union.
+  # resolves to the same allowed-methods route either way. Methods that leave
+  # the same paths uncovered -- PUT and DELETE on a member, say -- share one
+  # union.
   #
-  # pkg:gem/grape#lib/grape/router.rb:404
-  def compile_neighbour_map; end
+  # pkg:gem/grape#lib/grape/router.rb:454
+  def compile_neighbour_map(bucket_unions); end
 
   # Compiled from the routes actually registered rather than from
   # Grape::HTTP_SUPPORTED_METHODS. A route declared with any other verb
@@ -4819,92 +6073,121 @@ class Grape::Router
   # The resource then advertised a method that could never be matched and
   # answered every request for it with 405.
   #
-  # pkg:gem/grape#lib/grape/router.rb:369
-  def compile_optimized_map; end
+  # pkg:gem/grape#lib/grape/router.rb:416
+  def compile_optimized_map(bucket_unions); end
 
   # The 404 answered when nothing matched. The Rack::Head the API wraps
   # around the router strips its body from a HEAD request.
   #
-  # pkg:gem/grape#lib/grape/router.rb:326
+  # pkg:gem/grape#lib/grape/router.rb:352
   def default_response; end
 
-  # pkg:gem/grape#lib/grape/router.rb:340
-  def greedy_match?(input); end
-
-  # Returns true if `response` should be returned as-is from the enclosing
-  # transaction. Closes the body as a side effect when the response is
-  # cascading so callers can safely try the next match.
+  # Resolve +input+ against the compiled routes, in priority order:
   #
-  # pkg:gem/grape#lib/grape/router.rb:214
-  def halt?(response); end
-
-  # Which alternative of the union matched is answered by scanning one group
-  # per registered route, so on an API with many of them that scan is what a
-  # request costs. The groups are indexed by number rather than by name: a
-  # name sends MatchData through the pattern's name table on every lookup,
-  # a number indexes the match region directly.
+  # 1. the routes registered for +method+ — the compiled-union match first,
+  #    then, when that route cascades, its siblings (see #rotation);
+  # 2. the ANY (+'*'+) routes;
+  # 3. the allowed-methods route, which answers 405 — and auto-OPTIONS, ahead
+  #    of the ANY routes.
   #
-  # pkg:gem/grape#lib/grape/router.rb:335
-  def match?(input, method); end
-
-  # The route of +routes+ whose alternative of their union produced +match+,
-  # found as #match? finds it.
+  # Returns nil when nothing answered, leaving the caller to 404. A response
+  # that cascades is never final, whatever its status: the route has declined,
+  # so its body is closed and the caller's 404 stands in for it. That 404 still
+  # carries X-Cascade, so a mounting app upstream can keep looking.
   #
-  # pkg:gem/grape#lib/grape/router.rb:346
+  # pkg:gem/grape#lib/grape/router.rb:123
+  def dispatch(input, method, env); end
+
+  # #dispatch for a path a bucket narrowed the routes for. A bucket
+  # numbers its groups its own way, so it hands over the captures numbered
+  # for its own union along with the match.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:141
+  def dispatch_to_bucket(bucket, input, method, env); end
+
+  # #dispatch for a path matched against all the routes for +method+. The
+  # route comes out of the MatchData here, rather than from a lookup answering
+  # only the route, as its path captures are groups of it (see
+  # Route#params_for).
+  #
+  # pkg:gem/grape#lib/grape/router.rb:154
+  def dispatch_to_union(union, routes, input, method, env); end
+
+  # +response+, or nil once it has cascaded: the route has declined, so its
+  # body is closed and whatever answers next stands in for it.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:215
+  def final_response(response); end
+
+  # The route of +routes+ whose alternative of their union produced +match+.
+  # Which one that was is answered by scanning one group per registered route,
+  # so on an API with many of them that scan is what a request costs. The groups
+  # are indexed by number rather than by name: a name sends MatchData through
+  # the pattern's name table on every lookup, a number indexes the match region
+  # directly.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:383
   def matched_route(routes, match); end
 
-  # The greedy route for +input+ once the routes for +method+ have all missed
-  # it, from the ones #compile_neighbour_map left to try. A method with no
-  # routes of its own covers no path, so it still walks the whole of @union.
+  # The allowed-methods route for +input+ once the routes for +method+ have all
+  # missed it, from the ones #compile_neighbour_map left to try. A method with
+  # no routes of its own covers no path, so it is left every one of them.
   #
-  # pkg:gem/grape#lib/grape/router.rb:353
-  def neighbour_match?(input, method); end
+  # The table of static paths is the one built for all the allowed-methods
+  # routes: an entry of it matches +input+, and no route that does is among
+  # the ones +method+ covers, or +method+ would not have missed.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:394
+  def neighbour_route_for(input, method); end
 
-  # The union of the greedy routes at +indices+ of @neutral_map, those
-  # routes, and the group each of them occupies in the union: a subset of
-  # @union numbers its groups differently, so the ones
-  # #resolve_capture_groups recorded do not apply. Routes and groups are
-  # parallel Arrays for #neighbour_match? to walk with Array#index, as
-  # Enumerable#find over a Hash allocates on every call.
+  # The union of the allowed-methods routes at +indices+ of @neutral_map and
+  # its plain twin (see #union_for), those routes, and the group each of them
+  # occupies in the unions: a subset of @union numbers its groups
+  # differently, so the ones #resolve_capture_groups recorded do not apply.
+  # Routes and groups are parallel Arrays for #neighbour_route_for to walk
+  # with Array#index, as Enumerable#find over a Hash allocates on every call.
+  # Last come the buckets that narrow those routes, nil when no segment
+  # splits them well.
   #
-  # pkg:gem/grape#lib/grape/router.rb:419
-  def neighbour_union(indices); end
+  # pkg:gem/grape#lib/grape/router.rb:480
+  def neighbour_union(indices, bucket_unions); end
 
-  # The ANY ('*') routes and the greedy neighbour, tried once the routes for
-  # +method+ have declined. +cascaded+ says whether any of them matched: the
-  # auto-OPTIONS and 405 answers are only right when none did.
+  # The union of +routes+ and its plain twin (see #union_for), paired with
+  # the routes they were built from, so a request reads everything it can be
+  # matched with through a single lookup: the buckets that narrow those
+  # routes by a path segment (nil when no segment splits them well), and the
+  # table of the paths they spell out in full -- nil when none does, so a
+  # request for their method goes straight to a union rather than missing a
+  # lookup first. Only a path holding no '%' reaches a bucket (see
+  # RouteBuckets#bucket_for), and none of the paths in the table holds one,
+  # so both are built from the plain alternatives alone.
   #
-  # pkg:gem/grape#lib/grape/router.rb:164
-  def neighbours(input, method, env, response, cascaded); end
-
-  # The union of +routes+, paired with the routes it was built from, so a
-  # request reads everything it can be matched with through a single
-  # lookup: the buckets that narrow those routes by a path segment (nil
-  # when no segment splits them well), and the table of the paths they
-  # spell out in full -- nil when none does, so a request for their method
-  # goes straight to the union rather than missing a lookup first.
-  #
-  # pkg:gem/grape#lib/grape/router.rb:384
+  # pkg:gem/grape#lib/grape/router.rb:431
   def optimized_routes(routes, bucket_unions); end
+
+  # {#process_route} for the route answering 405 and auto-OPTIONS, with the
+  # methods its path allows on the env for as long as it runs: the endpoint
+  # and the header versioner tell such a request apart by that key. It is
+  # taken off again once the route has answered, because the env outlives
+  # this router. Rack::Cascade passes a 405 on to its next app with the
+  # same env, and a key left behind there made a route that matched answer
+  # 405 too.
+  #
+  # pkg:gem/grape#lib/grape/router.rb:251
+  def process_allowed_methods_route(route, input, env); end
 
   # Routing args are rebuilt for every attempt: when a route cascades
   # (X-Cascade pass), the next candidate must not observe the previous
   # attempt's +route_info+ or path captures.
   #
   # pkg:gem/grape#lib/grape/router.rb:233
-  def process_route(route, input, env, match = T.unsafe(nil), captures = T.unsafe(nil), include_allow_header: T.unsafe(nil)); end
-
-  # The ANY route's answer, superseding +response+. A cascading one has its
-  # body closed, as #halt? closes it, and is still what #neighbours returns.
-  #
-  # pkg:gem/grape#lib/grape/router.rb:187
-  def process_star_route(star_route, input, env, response); end
+  def process_route(route, input, env, match = T.unsafe(nil), captures = T.unsafe(nil)); end
 
   # {#process_route} for an entry of {#static_routes_for}. Its captures were
   # read when the table was built; each request gets its own copy of each,
   # the way it gets fresh strings out of a match.
   #
-  # pkg:gem/grape#lib/grape/router.rb:248
+  # pkg:gem/grape#lib/grape/router.rb:261
   def process_static_route(route, captures, env); end
 
   # Tells each route the number of the group it ended up as in +union+. The
@@ -4913,23 +6196,25 @@ class Grape::Router
   # pattern declares -- so it can only be resolved once the union is built.
   # Returns the union, so a caller can assign it in one expression.
   #
-  # pkg:gem/grape#lib/grape/router.rb:313
+  # pkg:gem/grape#lib/grape/router.rb:326
   def resolve_capture_groups(union, routes); end
 
   # The routes registered for +method+ other than +exact_route+, tried in
-  # registration order until one answers without cascading. Returns the last
-  # response processed — a cascading one when every sibling declined, so the
-  # caller can hand it back — or nil when no sibling matched.
+  # registration order until one answers without cascading. Returns that
+  # answer, or nil when every sibling declined or none matched.
   #
-  # pkg:gem/grape#lib/grape/router.rb:198
+  # pkg:gem/grape#lib/grape/router.rb:201
   def rotation(input, method, env, exact_route); end
 
-  # What #transaction answers once +exact_route+ answered with +response+:
-  # that response, unless it cascades. A route that declined (+response+
-  # cascades), or none matching (+response+ is nil), leaves the rest to try.
+  # What #dispatch answers once +exact_route+ answered with +response+: that
+  # response, unless it cascades. No route for +method+ matching (+response+ is
+  # nil) and one declining (+response+ cascades) leave different things to try.
   #
-  # pkg:gem/grape#lib/grape/router.rb:144
+  # pkg:gem/grape#lib/grape/router.rb:166
   def settle(input, method, env, response, exact_route); end
+
+  # pkg:gem/grape#lib/grape/router.rb:356
+  def star_route_for(input); end
 
   # The request paths +route+ spells out in full: its origin, with each
   # version it declares filled in under path versioning. A path still
@@ -4937,14 +6222,14 @@ class Grape::Router
   # left out, since no request routes on it spelled that way. This only
   # picks the paths worth resolving; what answers them is up to the union.
   #
-  # pkg:gem/grape#lib/grape/router.rb:301
+  # pkg:gem/grape#lib/grape/router.rb:314
   def static_paths(route); end
 
   # The route a request for +path+ resolves to and the captures it hands
   # over, frozen for every such request to share; nil when a capture is not
   # a String.
   #
-  # pkg:gem/grape#lib/grape/router.rb:281
+  # pkg:gem/grape#lib/grape/router.rb:294
   def static_route_entry(union, routes, path); end
 
   # A request for a path a route spells out in full -- no param in it, its
@@ -4960,31 +6245,21 @@ class Grape::Router
   # keys, so a client cannot grow the table, and a path that is not in it,
   # or whose captures are not all plain Strings, is matched as before.
   #
-  # pkg:gem/grape#lib/grape/router.rb:267
+  # pkg:gem/grape#lib/grape/router.rb:280
   def static_routes_for(union, routes); end
 
-  # Resolve +input+ against the compiled routes, in priority order:
+  # Every union the router walks comes in two spellings: +union+, of the
+  # routes' Mustermann regexps, and +plain_union+, of the same routes' plain
+  # sources, with each group at the same number (see
+  # BaseRoute#plain_alternative). They pick the same route for a path holding
+  # no '%', with the same captures, and the plain one does it faster -- the
+  # alternatives it leaves out are what the regexp engine spends most of a
+  # match on (see MustermannPattern#plain_source). A path holding a '%' may
+  # spell a literal of a route in its percent-encoding, which only +union+
+  # matches, so it is read against +union+.
   #
-  # 1. the routes registered for +method+ — the compiled-union match first,
-  #    then, when that route cascades, its siblings (see #rotation);
-  # 2. the ANY (+'*'+) routes;
-  # 3. the greedy neighbour, which answers 405 — and auto-OPTIONS, ahead of
-  #    the ANY routes.
-  #
-  # Returns nil when nothing answered, leaving the caller to 404. A response
-  # that cascades is never final: it is returned only once every later
-  # candidate has declined too, so the caller (or a mounting app upstream)
-  # can keep looking.
-  #
-  # pkg:gem/grape#lib/grape/router.rb:105
-  def transaction(input, method, env); end
-
-  # #transaction for a path matched against all the routes for +method+.
-  # Matched here rather than through #match? so the MatchData survives: the
-  # route's path captures are groups of it (see Route#params_for).
-  #
-  # pkg:gem/grape#lib/grape/router.rb:132
-  def union_transaction(union, routes, input, method, env); end
+  # pkg:gem/grape#lib/grape/router.rb:346
+  def union_for(input, union, plain_union); end
 
   # +path+ tagged UTF-8 when its bytes are UTF-8, or nil when they are not.
   #
@@ -4998,11 +6273,47 @@ class Grape::Router
   #
   # A copy, so PATH_INFO itself stays binary as Rack requires.
   #
-  # pkg:gem/grape#lib/grape/router.rb:88
+  # pkg:gem/grape#lib/grape/router.rb:106
   def utf8_path(path); end
 
-  # pkg:gem/grape#lib/grape/router.rb:319
+  # pkg:gem/grape#lib/grape/router.rb:332
   def with_optimization; end
+
+  class << self
+    # @api private
+    # The union of +alternatives+, the sources BaseRoute#alternative and
+    # BaseRoute#plain_alternative spell, compiled once: Regexp.union would take
+    # them for literal text. No alternative at all matches nothing, as
+    # Regexp.union of none does.
+    #
+    # pkg:gem/grape#lib/grape/router.rb:89
+    def union_of(alternatives); end
+  end
+end
+
+# Stands in for a Grape::Router::Route on a path, whatever the HTTP method:
+# it answers a method the path has no route for with the methods it does,
+# as a 405 or an auto-OPTIONS. Never runs a route's block. See @neutral_map.
+#
+# pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:8
+class Grape::Router::AllowedMethodsRoute < ::Grape::Router::BaseRoute
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:15
+  def initialize(pattern, endpoint:, allow_header:); end
+
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:13
+  def allow_header; end
+
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:11
+  def call(*, **, &); end
+
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:13
+  def endpoint; end
+
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:21
+  def params; end
+
+  # pkg:gem/grape#lib/grape/router/allowed_methods_route.rb:25
+  def params_for(_input, _match = T.unsafe(nil), _captures = T.unsafe(nil)); end
 end
 
 # pkg:gem/grape#lib/grape/router/base_route.rb:5
@@ -5011,6 +6322,16 @@ class Grape::Router::BaseRoute
 
   # pkg:gem/grape#lib/grape/router/base_route.rb:17
   def initialize(pattern, options = T.unsafe(nil), namespace: T.unsafe(nil), prefix: T.unsafe(nil), settings: T.unsafe(nil)); end
+
+  # This route as alternative +index+ of a union of the router's: its
+  # pattern's source, in a group named after +index+, which is how
+  # {#resolve_capture_group!} finds the group once the union is compiled.
+  # A source rather than a Regexp, as the router joins the alternatives
+  # and compiles each union once (see Router.union_of): a Regexp of the
+  # route's own would only be compiled for the union to compile it again.
+  #
+  # pkg:gem/grape#lib/grape/router/base_route.rb:70
+  def alternative(index); end
 
   # pkg:gem/grape#lib/grape/router/base_route.rb:14
   def anchor(*, **, &); end
@@ -5091,6 +6412,14 @@ class Grape::Router::BaseRoute
   # pkg:gem/grape#lib/grape/router/base_route.rb:60
   def pattern_regexp; end
 
+  # {#alternative} for a path holding no '%' (see
+  # MustermannPattern#plain_source). Its groups are numbered as
+  # {#alternative}'s are, so a union of these numbers them as the union of
+  # those does, and what {#resolve_capture_group!} records holds for both.
+  #
+  # pkg:gem/grape#lib/grape/router/base_route.rb:84
+  def plain_alternative(index); end
+
   # pkg:gem/grape#lib/grape/router/base_route.rb:10
   def prefix; end
 
@@ -5105,7 +6434,7 @@ class Grape::Router::BaseRoute
   # pkg:gem/grape#lib/grape/router/base_route.rb:58
   def regexp_capture_group; end
 
-  # Assigned eagerly in {#to_regexp} (router compilation) rather than
+  # Assigned eagerly in {#alternative} (router compilation) rather than
   # memoized here: this reader is called from request-time route matching
   # on instances shared across threads, so it must not write state.
   #
@@ -5118,7 +6447,7 @@ class Grape::Router::BaseRoute
   # @api private
   # @see #regexp_capture_group
   #
-  # pkg:gem/grape#lib/grape/router/base_route.rb:90
+  # pkg:gem/grape#lib/grape/router/base_route.rb:109
   def resolve_capture_group!(union_named_captures); end
 
   # pkg:gem/grape#lib/grape/router/base_route.rb:15
@@ -5142,7 +6471,9 @@ class Grape::Router::BaseRoute
   # pkg:gem/grape#lib/grape/router/base_route.rb:15
   def tags(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/router/base_route.rb:64
+  # {#alternative} compiled on its own.
+  #
+  # pkg:gem/grape#lib/grape/router/base_route.rb:76
   def to_regexp(index); end
 
   # This route's named captures mapped to their group numbers in the router's
@@ -5150,7 +6481,7 @@ class Grape::Router::BaseRoute
   # returns (see Route#params_for). Assigned in {#resolve_capture_group!},
   # never at request time -- instances are shared across threads.
   #
-  # pkg:gem/grape#lib/grape/router/base_route.rb:73
+  # pkg:gem/grape#lib/grape/router/base_route.rb:92
   def union_captures; end
 
   # {#union_captures} renumbered for a union in which this route's own
@@ -5158,7 +6489,7 @@ class Grape::Router::BaseRoute
   # fixed offset from the route's own group, so the whole map shifts by
   # the same number. Nil when the route has no reusable captures.
   #
-  # pkg:gem/grape#lib/grape/router/base_route.rb:79
+  # pkg:gem/grape#lib/grape/router/base_route.rb:98
   def union_captures_at(group); end
 
   # pkg:gem/grape#lib/grape/router/base_route.rb:14
@@ -5166,50 +6497,29 @@ class Grape::Router::BaseRoute
 
   private
 
-  # +to_regexp+'s wrapper is the group just before the pattern's own, and
-  # +Regexp.union+ shifts numbering only by the groups preceding a branch --
+  # +alternative+'s wrapper is the group just before the pattern's own, and
+  # a union shifts numbering only by the groups preceding a branch --
   # what +regexp_capture_group+ counts. So the capture at position +n+ of the
   # route's regexp is group +regexp_capture_group + n+ of the union.
   #
-  # pkg:gem/grape#lib/grape/router/base_route.rb:110
+  # pkg:gem/grape#lib/grape/router/base_route.rb:129
   def resolve_union_captures; end
 
   # pkg:gem/grape#lib/grape/router/base_route.rb:8
   def respond_to_missing?(name, include_private = T.unsafe(nil)); end
 end
 
-# pkg:gem/grape#lib/grape/router/base_route.rb:95
+# pkg:gem/grape#lib/grape/router/base_route.rb:114
 class Grape::Router::BaseRoute::CaptureIndexCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/router/base_route.rb:96
+  # pkg:gem/grape#lib/grape/router/base_route.rb:115
   def initialize; end
 end
 
-# pkg:gem/grape#lib/grape/router.rb:73
+# pkg:gem/grape#lib/grape/router.rb:82
 Grape::Router::DEFAULT_RESPONSE_BODY = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/grape#lib/grape/router.rb:72
-Grape::Router::DEFAULT_RESPONSE_HEADERS = T.let(T.unsafe(nil), Rack::Headers)
-
-# pkg:gem/grape#lib/grape/router/greedy_route.rb:8
-class Grape::Router::GreedyRoute < ::Grape::Router::BaseRoute
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:15
-  def initialize(pattern, endpoint:, allow_header:); end
-
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:13
-  def allow_header; end
-
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:11
-  def call(*, **, &); end
-
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:13
-  def endpoint; end
-
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:21
-  def params; end
-
-  # pkg:gem/grape#lib/grape/router/greedy_route.rb:25
-  def params_for(_input, _match = T.unsafe(nil), _captures = T.unsafe(nil)); end
-end
+# pkg:gem/grape#lib/grape/router.rb:81
+Grape::Router::DEFAULT_RESPONSE_HEADERS = T.let(T.unsafe(nil), Hash)
 
 # Grape-style path patterns for Mustermann: `:param`, `*splat`, `{name}` /
 # `{+splat}`, `( )` optionals, `|`, and an Integer digit-only constraint
@@ -5221,9 +6531,63 @@ end
 # Mustermann `type: :grape`.
 #
 # pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:13
-class Grape::Router::MustermannPattern < ::Mustermann::AST::Pattern; end
+class Grape::Router::MustermannPattern < ::Mustermann::AST::Pattern
+  # Both sources are kept with the pattern, which Mustermann builds once for
+  # a path and its options, so a router compiled again reads them rather
+  # than building them again. The plain one is compiled from the tree
+  # #to_regexp was just compiled from, rather than by a pattern of its own
+  # built with +uri_decode: false+, which would parse the path a second
+  # time, and grouped as #to_regexp's is, since a pattern with a '|'
+  # compiles to alternatives. Of the options Grape passes, only +capture+
+  # reaches the compiler: the parser reads +params+ off the pattern's own
+  # options, and the tree it built for #to_regexp is the one compiled here.
+  #
+  # The param converters are read off that tree too, and memoized now:
+  # Mustermann holds the tree in a weak cache only, and by the time the
+  # router asks for them, through +identity_params?+ (see
+  # BaseRoute#resolve_union_captures), it has been collected, so every
+  # route's path would be parsed again.
+  #
+  # +uri_decode: true+ is Mustermann's default as well, named here because
+  # #plain_source is defined against it. +cache: false+: Mustermann
+  # memoizes what it matched in two ObjectSpace::WeakKeyMaps per pattern,
+  # one for +match+ and one for +peek_match+. Grape calls neither -- it
+  # matches through the compiled +to_regexp+, and the one method it does
+  # reach Mustermann for, +params+, reads the captures straight off that
+  # regexp without touching either map. Both were allocated per route and
+  # never read.
+  #
+  # pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:62
+  def initialize(string, capture: T.unsafe(nil), uri_decode: T.unsafe(nil), cache: T.unsafe(nil), **); end
 
-# pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:16
+  # The source of #to_regexp as it reads a path holding no '%': the same
+  # groups, matching the same substrings, without the alternatives
+  # +uri_decode+ adds for each literal character's percent-encoding.
+  #
+  # Those alternatives cost the regexp engine the most: +/users+ compiles to
+  # <tt>\/(?:u|%75)(?:s|%73)(?:e|%65)…</tt>, which it has to walk character
+  # by character, while <tt>\/users</tt> is a literal it compares at once,
+  # and lets a union of routes rule out a branch by its first characters.
+  # The alternatives only ever match a '%', so without one in the path they
+  # all fail, and leaving them out changes no match.
+  #
+  # Except one: +uri_decode+ also lets a literal space match a '+', which is
+  # no percent-encoding. A pattern whose regexp spells a space anywhere -- a
+  # literal one, or one inside a +requirements+ Regexp, inserted as it is --
+  # answers #regexp_source here, rather than miss a '+' that one would
+  # match.
+  #
+  # pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:36
+  def plain_source; end
+
+  # The source of #to_regexp, for the router to join into a union with the
+  # other routes' (see BaseRoute#alternative).
+  #
+  # pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:18
+  def regexp_source; end
+end
+
+# pkg:gem/grape#lib/grape/router/mustermann_pattern.rb:70
 class Grape::Router::MustermannPattern::Parser < ::Mustermann::AST::Parser; end
 
 # pkg:gem/grape#lib/grape/router/pattern.rb:5
@@ -5250,10 +6614,10 @@ class Grape::Router::Pattern
   # that (+named_captures+ builds a Hash, and scanning the source for
   # <tt>(?<</tt> would count lookbehinds, which name nothing).
   #
-  # pkg:gem/grape#lib/grape/router/pattern.rb:51
+  # pkg:gem/grape#lib/grape/router/pattern.rb:45
   def captures?; end
 
-  # pkg:gem/grape#lib/grape/router/pattern.rb:55
+  # pkg:gem/grape#lib/grape/router/pattern.rb:49
   def captures_default; end
 
   # pkg:gem/grape#lib/grape/router/pattern.rb:14
@@ -5271,6 +6635,12 @@ class Grape::Router::Pattern
   # pkg:gem/grape#lib/grape/router/pattern.rb:10
   def pattern; end
 
+  # pkg:gem/grape#lib/grape/router/pattern.rb:12
+  def plain_source(*, **, &); end
+
+  # pkg:gem/grape#lib/grape/router/pattern.rb:12
+  def regexp_source(*, **, &); end
+
   # pkg:gem/grape#lib/grape/router/pattern.rb:10
   def requirements; end
 
@@ -5282,7 +6652,7 @@ class Grape::Router::Pattern
 
   private
 
-  # pkg:gem/grape#lib/grape/router/pattern.rb:97
+  # pkg:gem/grape#lib/grape/router/pattern.rb:91
   def build_path_from_pattern(pattern, anchor); end
 
   # The declared versions constrain the +:version+ capture. They are handed
@@ -5314,7 +6684,7 @@ class Grape::Router::Pattern
   # +Regexp.escape+, which does accept a Symbol -- but a second raises
   # TypeError.
   #
-  # pkg:gem/grape#lib/grape/router/pattern.rb:91
+  # pkg:gem/grape#lib/grape/router/pattern.rb:85
   def extract_capture(version, requirements); end
 
   class << self
@@ -5381,59 +6751,72 @@ Grape::Router::Pattern::Path::DEFAULT_FORMAT_SEGMENT = T.let(T.unsafe(nil), Stri
 # pkg:gem/grape#lib/grape/router/pattern/path.rb:14
 Grape::Router::Pattern::Path::NO_VERSIONING_WITH_VALID_PATH_FORMAT_SEGMENT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/grape#lib/grape/router/pattern/path.rb:67
+# The parts are joined by slashes, so a path opening with an optional
+# group under a namespace, mount path, prefix or version --
+# +get '(:type)'+ in +namespace :root+ -- compiled to +/root/(:type)+.
+# The slash outside the group is required, and a request path never
+# ends in one, as it is normalized the way this one is: +/root+ matched
+# nothing. Inside the group, the slash goes with the segment it
+# separates, and +/root(/:type)+ answers +/root+ and +/root/x+ alike.
+# A slash opening the path stays where it is, for +/+ to match
+# +/(:type)+.
+#
+# pkg:gem/grape#lib/grape/router/pattern/path.rb:76
 class Grape::Router::Pattern::Path::PartsCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/router/pattern/path.rb:68
+  # pkg:gem/grape#lib/grape/router/pattern/path.rb:79
   def initialize; end
 end
+
+# pkg:gem/grape#lib/grape/router/pattern/path.rb:77
+Grape::Router::Pattern::Path::PartsCache::SLASH_BEFORE_OPTIONAL_GROUP = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/grape#lib/grape/router/pattern/path.rb:15
 Grape::Router::Pattern::Path::VERSION_SEGMENT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/grape#lib/grape/router/pattern.rb:105
+# pkg:gem/grape#lib/grape/router/pattern.rb:99
 class Grape::Router::Pattern::PatternCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/router/pattern.rb:106
+  # pkg:gem/grape#lib/grape/router/pattern.rb:100
   def initialize; end
 end
 
 # pkg:gem/grape#lib/grape/router/route.rb:5
 class Grape::Router::Route < ::Grape::Router::BaseRoute
-  # pkg:gem/grape#lib/grape/router/route.rb:11
+  # pkg:gem/grape#lib/grape/router/route.rb:18
   def initialize(endpoint, method, pattern, options, forward_match:, params: T.unsafe(nil), **route_attributes); end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:9
+  # pkg:gem/grape#lib/grape/router/route.rb:16
   def app; end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:25
+  # pkg:gem/grape#lib/grape/router/route.rb:32
   def apply(app); end
 
   # Written out rather than delegated: the router calls it on every
   # request, and a Forwardable delegator checks its target with +defined?+
   # and forwards through +...+ each time.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:33
+  # pkg:gem/grape#lib/grape/router/route.rb:40
   def call(env); end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:9
+  # pkg:gem/grape#lib/grape/router/route.rb:16
   def index; end
 
   # The router hands over a normalized path, which always opens with a
   # slash, so there is no whitespace-only one to treat as blank.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:39
+  # pkg:gem/grape#lib/grape/router/route.rb:46
   def match?(input); end
 
   # The route's declared params keyed by name — path captures plus any
   # declared body/query params, as their definitions. Used for documentation
   # (e.g. grape-swagger), not for extracting request values.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:48
+  # pkg:gem/grape#lib/grape/router/route.rb:55
   def params; end
 
   # Extract param values from a matched request path. Used by the router.
   #
   # A pattern with no named captures has nothing to extract, so it skips the
-  # match entirely and answers nil — the same way {GreedyRoute#params_for}
+  # match entirely and answers nil — the same way {AllowedMethodsRoute#params_for}
   # does, and what the router already coerces into the Hash it builds
   # routing args in.
   #
@@ -5446,29 +6829,29 @@ class Grape::Router::Route < ::Grape::Router::BaseRoute
   # captured value containing '%', and none can unless the path does -- so a
   # '%'-free path reads the groups, anything else the full match below.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:67
+  # pkg:gem/grape#lib/grape/router/route.rb:74
   def params_for(input, match = T.unsafe(nil), captures = T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:9
+  # pkg:gem/grape#lib/grape/router/route.rb:16
   def request_method; end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:19
+  # pkg:gem/grape#lib/grape/router/route.rb:26
   def to_head; end
 
   protected
 
-  # pkg:gem/grape#lib/grape/router/route.rb:77
+  # pkg:gem/grape#lib/grape/router/route.rb:84
   def convert_to_head_request!; end
 
   private
 
-  # pkg:gem/grape#lib/grape/router/route.rb:94
+  # pkg:gem/grape#lib/grape/router/route.rb:101
   def params_from_pattern(input); end
 
   # MatchData yields fresh, unfrozen Strings, as Mustermann's Hash does, so
   # +tag_utf8!+ stays safe in place.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:85
+  # pkg:gem/grape#lib/grape/router/route.rb:92
   def params_from_union(captures, match); end
 
   # Mustermann decodes path captures out of +PATH_INFO+, which Rack hands us
@@ -5493,18 +6876,31 @@ class Grape::Router::Route < ::Grape::Router::BaseRoute
   # its own Match cache, so the mutation cannot escape this request — which
   # is also what lets the Array branch re-tag its elements with +each+.
   #
-  # pkg:gem/grape#lib/grape/router/route.rb:124
+  # pkg:gem/grape#lib/grape/router/route.rb:131
   def tag_utf8!(value); end
 
-  # pkg:gem/grape#lib/grape/router/route.rb:135
+  # pkg:gem/grape#lib/grape/router/route.rb:142
   def upcase_method(method); end
 end
 
-# pkg:gem/grape#lib/grape/router/route.rb:6
-Grape::Router::Route::FORWARD_MATCH_METHOD = T.let(T.unsafe(nil), Proc)
+# Modules rather than lambdas, which carry the self they were written
+# under and so cannot be frozen all the way down.
+#
+# pkg:gem/grape#lib/grape/router/route.rb:8
+module Grape::Router::Route::FORWARD_MATCH_METHOD
+  class << self
+    # pkg:gem/grape#lib/grape/router/route.rb:9
+    def call(input, pattern); end
+  end
+end
 
-# pkg:gem/grape#lib/grape/router/route.rb:7
-Grape::Router::Route::NON_FORWARD_MATCH_METHOD = T.let(T.unsafe(nil), Proc)
+# pkg:gem/grape#lib/grape/router/route.rb:12
+module Grape::Router::Route::NON_FORWARD_MATCH_METHOD
+  class << self
+    # pkg:gem/grape#lib/grape/router/route.rb:13
+    def call(input, pattern); end
+  end
+end
 
 # Narrows the routes a request is matched against to the ones that can
 # match its path, by one literal path segment.
@@ -5520,7 +6916,9 @@ Grape::Router::Route::NON_FORWARD_MATCH_METHOD = T.let(T.unsafe(nil), Proc)
 #
 # Mustermann lets a literal character match its percent-encoding, and a
 # route's pattern ends in \Z, which also matches before a trailing
-# newline, so a path holding either is left to the full union.
+# newline, so a path holding either is left to the full union. As no path
+# holding a '%' gets here, a bucket's union is compiled from its routes'
+# plain sources (see MustermannPattern#plain_source).
 #
 # For example, a method with these routes, in registration order:
 #
@@ -5539,10 +6937,10 @@ Grape::Router::Route::NON_FORWARD_MATCH_METHOD = T.let(T.unsafe(nil), Proc)
 # "users" instead of all eight, +/about+ names no bucket and is matched
 # against the fallback, and +/users%2F42+ goes to the full union.
 #
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:37
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:39
 class Grape::Router::RouteBuckets
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:170
-  def initialize(position, routes, regexps, keys, unions); end
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:173
+  def initialize(position, routes, sources, keys, unions); end
 
   # The bucket for +input+, or nil when it has to go through the full union.
   # With the class example's buckets:
@@ -5551,36 +6949,37 @@ class Grape::Router::RouteBuckets
   #   /about, /                                => the fallback
   #   /users%2F42, "/users\n"                  => nil
   #
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:187
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:190
   def bucket_for(input); end
 
   private
 
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:210
-  def bucket(routes, regexps, indices, unions); end
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:213
+  def bucket(routes, sources, indices, unions); end
 
   # The union of +alternatives+ and the group each of +members+ has in it.
   # Each alternative names its group after its route's position, so equal
   # alternatives spell out the same union with the same groups, whichever
   # method's routes they came from.
   #
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:224
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:227
   def compile_union(alternatives, members); end
 
   # Segment +@position+ of +input+, cut at its first '.'.
   #
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:231
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:234
   def segment_key(input); end
 
   # The indices of the routes no key names, and the indices each key does
   # name, in one pass over +keys+ -- +keys[n]+ being the key of the route
   # at +n+, or nil when no segment tells that route apart.
   #
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:199
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:202
   def split_indices(keys); end
 
   class << self
-    # Buckets for +routes+ (with +regexps+, their union alternatives), or
+    # Buckets for +routes+ (with +sources+, their plain union
+    # alternatives, see BaseRoute#plain_alternative), or
     # nil when no segment splits them well enough to be worth the unions.
     # +unions+ is shared by a router's methods, so a bucket whose
     # alternatives another method already compiled -- the HEAD routes
@@ -5596,8 +6995,8 @@ class Grape::Router::RouteBuckets
     # Position 1 wins, and a cost of 4 is within half of the 8 routes, so
     # the buckets are built; at 5 they would not be.
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:91
-    def build(routes, regexps, unions); end
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:94
+    def build(routes, sources, unions); end
 
     private
 
@@ -5605,12 +7004,12 @@ class Grape::Router::RouteBuckets
     # key of each route at it; nil when no route has a segment past the
     # first.
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:105
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:108
     def cheapest_position(routes); end
 
     # The most routes one request can still be matched against.
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:165
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:168
     def cost(keys); end
 
     # Writes into +keys_by_position+, at +index+, the literal +route+
@@ -5619,16 +7018,16 @@ class Grape::Router::RouteBuckets
     # not span exactly one path segment ends it, as no position past that
     # segment can tell the route apart either.
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:125
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:128
     def fill_keys(keys_by_position, index, route, segments); end
 
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:138
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:141
     def key?(segment); end
 
     # The key of each of +routes+ at every segment position, as far as
     # the deepest of them goes (see #fill_keys).
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:113
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:116
     def route_keys_by_position(routes); end
 
     # The position of the segment a path can run on from without a '/', or
@@ -5637,10 +7036,10 @@ class Grape::Router::RouteBuckets
     # segment with '/?*path', so either segment can be the start of a
     # longer one in the path.
     #
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:147
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:150
     def run_on_position(route, last); end
 
-    # pkg:gem/grape#lib/grape/router/route_buckets.rb:153
+    # pkg:gem/grape#lib/grape/router/route_buckets.rb:156
     def single_segment?(route, segment); end
   end
 end
@@ -5649,9 +7048,9 @@ end
 # group has in +union+: a route sits in several buckets, at a different
 # position in each, so the numbers cannot be kept on the route.
 #
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:41
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:43
 class Grape::Router::RouteBuckets::Bucket
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:42
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:44
   def initialize(union, routes, groups, captures); end
 
   # Yields the route +input+ matched, the match, and that route's
@@ -5659,40 +7058,40 @@ class Grape::Router::RouteBuckets::Bucket
   # for what Mustermann returns. Yields nothing when no route here
   # matches.
   #
-  # pkg:gem/grape#lib/grape/router/route_buckets.rb:54
+  # pkg:gem/grape#lib/grape/router/route_buckets.rb:56
   def match(input); end
 end
 
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:66
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:68
 Grape::Router::RouteBuckets::CAPTURE_SEGMENT = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:63
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:65
 Grape::Router::RouteBuckets::FULL_UNION_INPUT = T.let(T.unsafe(nil), Regexp)
 
 # The key itself is compared with a slice of the path cut at the first
 # '.', so it holds no '.', and nothing a path could spell differently.
 #
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:69
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:71
 Grape::Router::RouteBuckets::KEY_SEGMENT = T.let(T.unsafe(nil), Regexp)
 
 # A segment ahead of the key: plain characters, or one +:param+.
 #
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:65
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:67
 Grape::Router::RouteBuckets::LITERAL_SEGMENT = T.let(T.unsafe(nil), Regexp)
 
 # Below this many routes the full union is already cheap to walk, and
 # the extra unions would only lengthen boot.
 #
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:72
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:74
 Grape::Router::RouteBuckets::MINIMUM_ROUTES = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/grape#lib/grape/router/route_buckets.rb:62
+# pkg:gem/grape#lib/grape/router/route_buckets.rb:64
 Grape::Router::RouteBuckets::NONE = T.let(T.unsafe(nil), Grape::Router::RouteBuckets::Bucket)
 
-# pkg:gem/grape#lib/grape/router.rb:293
+# pkg:gem/grape#lib/grape/router.rb:306
 Grape::Router::STATIC_PATH_EXCLUDED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/grape#lib/grape.rb:116
+# pkg:gem/grape#lib/grape.rb:112
 module Grape::ServeStream; end
 
 # pkg:gem/grape#lib/grape/serve_stream/file_body.rb:5
@@ -5796,7 +7195,7 @@ module Grape::Testing::RunBeforeEach
   def run; end
 end
 
-# pkg:gem/grape#lib/grape/content_types.rb:82
+# pkg:gem/grape#lib/grape/api/instance.rb:58
 module Grape::Util; end
 
 # pkg:gem/grape#lib/grape/util/api_description.rb:5
@@ -5929,6 +7328,28 @@ class Grape::Util::Cache
   end
 end
 
+# Copies every Hash and Array in a value, at any depth, and shares
+# everything else, so that what is written into the copy's Hashes and
+# Arrays -- by validators, into a param -- never reaches the original.
+# The leaves stay shared: +deep_dup+ reaches a Tempfile by delegation and
+# returns the File it wraps, which Types::File then rejects.
+#
+#   default = { tags: [] }.freeze
+#   copy = Grape::Util::DeepCopyContainers.call(default)
+#   copy[:tags] << 'a' # default[:tags] is still []
+#
+# pkg:gem/grape#lib/grape/util/deep_copy_containers.rb:14
+module Grape::Util::DeepCopyContainers
+  extend ::Grape::Util::DeepWalk
+
+  class << self
+    private
+
+    # pkg:gem/grape#lib/grape/util/deep_copy_containers.rb:17
+    def walk_hash(hash); end
+  end
+end
+
 # pkg:gem/grape#lib/grape/util/deep_freeze.rb:5
 module Grape::Util::DeepFreeze
   private
@@ -5958,6 +7379,55 @@ module Grape::Util::DeepFreeze
   end
 end
 
+# Returns a copy of a value in which every Hash, at any depth and inside
+# Arrays too, is a plain Hash with its String keys turned into Symbols.
+# Other keys, and everything that is neither a Hash nor an Array, are
+# kept as they are.
+#
+#   Grape::Util::DeepSymbolizeKeys.call('a' => [{ 'b' => 1 }], 2 => 'c')
+#   # => { a: [{ b: 1 }], 2 => 'c' }
+#
+# ActiveSupport's +deep_symbolize_keys+ answers the same, but slower: it
+# builds each Hash with +Class#new+ and converts each key in a block it
+# yields to, 1.3x the time of this walk on a JSON body of 20 objects.
+# Up to Active Support 8.1, its +each_with_object+ block also took each
+# pair as one packed +[key, value]+ Array: 84 more Arrays and 1.6x the
+# time on that body, until rails/rails#59450 removed them for 8.2.
+#
+# pkg:gem/grape#lib/grape/util/deep_symbolize_keys.rb:19
+module Grape::Util::DeepSymbolizeKeys
+  extend ::Grape::Util::DeepWalk
+
+  class << self
+    private
+
+    # pkg:gem/grape#lib/grape/util/deep_symbolize_keys.rb:22
+    def walk_hash(hash); end
+  end
+end
+
+# The walk a module that extends it answers with +call+: every Array in
+# a value, at any depth, rebuilt from its walked elements, every Hash
+# handed to the module's private +walk_hash+, and anything else kept as
+# it is. +walk_hash+ builds what the Hash becomes, calling +call+ on
+# each value it keeps.
+#
+#   module Grape::Util::DeepCopyContainers
+#     extend Grape::Util::DeepWalk
+#
+#     def self.walk_hash(hash) = hash.dup.transform_values! { |element| call(element) }
+#     private_class_method :walk_hash
+#   end
+#
+# A hook per Hash rather than a block per key: yielding each key to a
+# block made a walk of a 20-object JSON body 1.35x slower.
+#
+# pkg:gem/grape#lib/grape/util/deep_walk.rb:20
+module Grape::Util::DeepWalk
+  # pkg:gem/grape#lib/grape/util/deep_walk.rb:21
+  def call(value); end
+end
+
 # The +with:+ Hash a mount supplies, read as a {Grape::Util::Lazy::Value} so
 # that reads taken before the mount happened can be replayed against it
 # afterwards. Keys are indifferent at every depth.
@@ -5965,7 +7435,7 @@ end
 # pkg:gem/grape#lib/grape/util/endpoint_configuration.rb:8
 class Grape::Util::EndpointConfiguration < ::Grape::Util::Lazy::Value
   # pkg:gem/grape#lib/grape/util/endpoint_configuration.rb:9
-  def initialize(config); end
+  def initialize(config, on_write = T.unsafe(nil)); end
 end
 
 # Extend into a class whose instances are shared across requests:
@@ -5984,9 +7454,6 @@ module Grape::Util::FreezeOnNew
   def new(*, **, &); end
 end
 
-# pkg:gem/grape#lib/grape/util/header.rb:7
-Grape::Util::Header = Rack::Headers
-
 # The per-scope settings registry behind the Grape DSL. The semantic
 # accessors below — grouped by concern — are the supported API: +add_*+
 # writers stack one registration per call (read back outermost scope
@@ -6000,19 +7467,20 @@ Grape::Util::Header = Rack::Headers
 # (see #inherit_from), and endpoints snapshot the chain with
 # #point_in_time_copy_for_endpoint. Nothing is copied down the chain when
 # a scope is created; every reader resolves against #parent on demand, so
-# a value an enclosing scope gains later is visible through scopes already
-# nested inside it.
+# a registration an enclosing scope gains later reaches scopes already
+# nested inside it. A setting such as +format+ or +version+ does not: a
+# scope nested by +namespace+ takes those as they stood (see #nest).
 #
-# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:20
+# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:21
 class Grape::Util::InheritableSetting
   # Instantiate a new settings instance, with blank values. The fresh
   # instance can then be set to inherit from an existing instance (see
   # #inherit_from).
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:84
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:93
   def initialize; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:238
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:292
   def ==(other); end
 
   # Meta-selector registrations from +rescue_from :all+,
@@ -6022,88 +7490,88 @@ class Grape::Util::InheritableSetting
   # through #rescue_all? / #rescue_grape_exceptions?; the backing store
   # is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:354
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:413
   def add_all_rescue_handler(handler); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:331
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:390
   def add_callback(callback_name, block); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:420
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:479
   def add_content_type(format, content_type); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:538
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:597
   def add_contract_key_map(key_map); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:286
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:345
   def add_declared_params(params); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:444
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:503
   def add_error_formatter(format, formatter); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:428
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:487
   def add_formatter(content_type, formatter); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:359
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:418
   def add_grape_exceptions_rescue_handler(handler); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:481
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:540
   def add_helper(mod); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:365
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:424
   def add_internal_grape_exceptions_rescue_handler(handler); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:470
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:529
   def add_middleware(operation_with_arguments); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:518
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:577
   def add_mount_path(mount_path); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:318
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:377
   def add_named_params(named_params); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:494
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:553
   def add_namespace(namespace); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:299
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:358
   def add_params_documentation(documented_attrs); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:436
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:495
   def add_parser(content_type, parser); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:457
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:516
   def add_representation(model_class, entity_class); end
 
   # An exception class registered twice in the same scope keeps its first
   # handler, and keeps the position it was first registered at.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:402
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:461
   def add_rescue_handlers(mapping, subclasses:); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:344
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:403
   def add_rescue_options(options); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:183
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:235
   def add_route_renamed_param(path, new_name); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:275
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:334
   def add_validation(validator); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:377
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:436
   def all_rescue_handler; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def auth; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def auth=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:396
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:457
   def base_only_rescue_handlers; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def build_params_with; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def build_params_with=(value); end
 
   # Filter blocks registered by the callbacks DSL (see DSL::Callbacks),
@@ -6112,17 +7580,26 @@ class Grape::Util::InheritableSetting
   # +:finally+), outermost scope first. Record them with #add_callback;
   # the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:327
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:386
   def callbacks; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def cascade; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def cascade=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:578
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:637
   def cascade_defined?; end
+
+  # Remove in 5.0 (see Endpoint::SettingsAfterNamespaceWarning), with
+  # #settled_otherwise?. Whether a scope #nest settled anything from, up
+  # the chain, has set an inheritable value since: the cheap test, before
+  # resolving each setting both ways.
+  # @api private
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:193
+  def changed_since_settled?; end
 
   # Content negotiation registries recorded by the request/response DSL
   # (see DSL::RequestResponse): the content-type registry (+content_type+
@@ -6132,7 +7609,7 @@ class Grape::Util::InheritableSetting
   # nothing is registered. Record entries with the corresponding +add_*+
   # writer; the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:416
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:475
   def content_types; end
 
   # Dry::Schema key maps registered by +contract+ blocks (see
@@ -6141,73 +7618,73 @@ class Grape::Util::InheritableSetting
   # declared keys. Record them with #add_contract_key_map; the backing
   # store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:534
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:593
   def contract_key_maps; end
 
   # Declared-params entries registered by +params+ blocks, one Array per
   # scope, outermost scope first. Record them with #add_declared_params;
   # the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:282
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:341
   def declared_params; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def default_error_formatter; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def default_error_formatter=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def default_error_status; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def default_error_status=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def default_format; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def default_format=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:84
   def do_not_document!; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:76
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:85
   def do_not_document?; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:84
   def do_not_route_head!; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:76
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:85
   def do_not_route_head?; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:84
   def do_not_route_options!; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:76
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:85
   def do_not_route_options?; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:256
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:315
   def eql?(other); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:440
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:499
   def error_formatters; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def format; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def format=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:424
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:483
   def formatters; end
 
   # Return the class-level global properties.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:105
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:117
   def global; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:381
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:440
   def grape_exceptions_rescue_handler; end
 
   # Keyed on the fully resolved state, because #== accepts two instances
@@ -6217,14 +7694,14 @@ class Grape::Util::InheritableSetting
   # is the cold path: nothing in Grape uses a setting as a Hash key or in
   # a Set, and #== keeps avoiding #to_hash wherever it can.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:264
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:323
   def hash; end
 
   # Helper modules registered by +helpers+ blocks and modules (see
   # DSL::Helpers), outermost scope first. Record them with #add_helper;
   # the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:477
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:536
   def helpers; end
 
   # Inherit from the given parent: its values resolve behind ours from now
@@ -6232,7 +7709,7 @@ class Grape::Util::InheritableSetting
   # instances which were forked from us.
   # @param parent [InheritableSetting]
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:113
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:123
   def inherit_from(parent); end
 
   # Fold a mounting parent scope's accumulated validations and declared
@@ -6240,28 +7717,23 @@ class Grape::Util::InheritableSetting
   # Endpoint#inherit_settings). Both are appended, so the parent's entries
   # follow the ones already seeded from the surrounding scopes.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:217
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:271
   def inherit_route_params(parent); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:385
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:444
   def internal_grape_exceptions_rescue_handler; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:84
   def lint!; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:76
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:85
   def lint?; end
 
-  # The logger assigned by the +logger+ DSL (see DSL::Logger), written to
-  # an API's top-level settings so that it reaches the APIs mounted under
-  # it. Nearest-wins scalar; nil when never set, where DSL::Logger falls
-  # back to its default; the backing store is an internal detail.
-  #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:586
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def logger; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:590
-  def logger=(logger); end
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
+  def logger=(value); end
 
   # Middleware specs recorded by the middleware DSL (+use+, +insert+,
   # +insert_before+, +insert_after+; see DSL::Middleware), one
@@ -6269,7 +7741,7 @@ class Grape::Util::InheritableSetting
   # when none was given, outermost scope first. Record them with
   # #add_middleware; the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:466
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:525
   def middleware; end
 
   # The path a Grape API is mounted under, recorded on the mounted API's
@@ -6277,14 +7749,14 @@ class Grape::Util::InheritableSetting
   # outermost mount path — nil when the API is not mounted; the backing
   # store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:514
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:573
   def mount_path; end
 
   # The full mount-path stack — one entry per mount level, outermost
   # first; what Router::Pattern::Path joins into a route's origin (see
   # #path_settings).
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:525
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:584
   def mount_paths; end
 
   # Reusable +params :name do ... end+ blocks defined in helpers, as one
@@ -6292,22 +7764,22 @@ class Grape::Util::InheritableSetting
   # defined. Consumed by +use+. Record entries with #add_named_params;
   # the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:314
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:373
   def named_params; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:35
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:44
   def namespace; end
 
   # The normalized path prefix formed by joining every registered
   # namespace's space (see Grape::Namespace.joined_space_path).
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:500
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:559
   def namespace_path; end
 
   # The param requirements declared by registered namespaces, outermost
   # scope first.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:506
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:565
   def namespace_requirements; end
 
   # A StackableValues view of this scope's registrations, rebuilt on each
@@ -6316,7 +7788,7 @@ class Grape::Util::InheritableSetting
   # view, not the store, so writing to it registers nothing. Every
   # semantic key has a dedicated accessor below; new code should use those.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:42
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:51
   def namespace_stackable; end
 
   # Grape::Namespace objects registered by the +namespace+ DSL and its
@@ -6325,8 +7797,28 @@ class Grape::Util::InheritableSetting
   # store. Record them with #add_namespace; the backing store is an
   # internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:490
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:549
   def namespaces; end
+
+  # A scope nested in this one, as +namespace+ opens (see
+  # DSL::Settings#within_namespace). Its registrations resolve against this
+  # scope live, so that the ones declared further down reach it too. Its
+  # settings (see SETTING_KEYS) resolve against a point-in-time copy of
+  # this scope instead, whose own settings resolve the same way, so that
+  # one declared further down applies only to what follows it, as it does
+  # to a route declared here. Past the API's own scopes, what it inherits
+  # from the API mounting it, or from its superclass, still resolves live.
+  # A +mount+ nests a MountScope the same way.
+  #
+  # @example
+  #   version 'v1', using: :path
+  #   namespace(:a) { get { 'a' } } # GET /v1/a
+  #   version 'v2', using: :path
+  #   namespace(:b) { get { 'b' } } # GET /v2/b
+  # @param nested [InheritableSetting] the blank scope to nest
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:149
+  def nest(nested = T.unsafe(nil)); end
 
   # Param documentation recorded by +params+ blocks (see
   # Validations::ParamsDocumentation) as one attribute-name => details
@@ -6334,13 +7826,13 @@ class Grape::Util::InheritableSetting
   # Record entries with #add_params_documentation; the backing store is
   # an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:295
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:354
   def params_documentation; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:35
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:44
   def parent; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:432
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:491
   def parsers; end
 
   # Builds a PathSettings snapshot for Router::Pattern::Path (see
@@ -6350,7 +7842,7 @@ class Grape::Util::InheritableSetting
   # stack, because Path counts registrations rather than distinct
   # formats. Unset members are nil.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:608
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:658
   def path_settings; end
 
   # Create a point-in-time copy of this settings instance, with clones of
@@ -6358,17 +7850,28 @@ class Grape::Util::InheritableSetting
   # changed via #inherit_from, it will copy that inheritance to any copies
   # which were made.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:127
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:159
   def point_in_time_copy; end
 
   # Fork a point-in-time copy prepared for a freshly-built endpoint: the
   # declared params and validations accumulated by the surrounding scopes
   # are snapshotted into the copy's per-route settings, since the
-  # namespace stacks are wiped between routes (see #reset_validations!),
-  # and request-serving defaults are applied.
+  # namespace stacks are wiped between routes (see #reset_validations!).
+  # No request-serving default is written into the copy: an API that
+  # mounts this one later still has to reach it (see #inherit_from), so
+  # the endpoint falls back when it reads one.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:140
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:174
   def point_in_time_copy_for_endpoint; end
+
+  # Remove in 5.0 (see Endpoint::RegistrationsBelowWarning). Whether this
+  # scope added to any of the +keys+ stores after +copy+ was taken from it.
+  # Counts entries rather than comparing them, so that a route compiles
+  # without allocating for it.
+  # @api private
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:186
+  def registered_after?(copy, keys); end
 
   # Model-class => entity-class registrations from +represent+ (see
   # DSL::RequestResponse), one single-entry Hash per registration,
@@ -6376,20 +7879,24 @@ class Grape::Util::InheritableSetting
   # none are registered. Record them with #add_representation; the
   # backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:453
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:512
   def representations; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:369
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:428
   def rescue_all?; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:373
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:432
   def rescue_grape_exceptions?; end
 
   # Rescue-handler maps registered by +rescue_from+, keyed by exception
   # class and merged so a nested scope's handler wins. Record them with
   # #add_rescue_handlers; the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:392
+  # #rescue_handlers also holds an +:all+ entry where a scope declared
+  # +rescue_from :all+, ranking that catch-all behind the scope's own
+  # handlers but ahead of every enclosing scope's.
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:455
   def rescue_handlers; end
 
   # Response-shaping options recorded by +rescue_from+ (see
@@ -6398,65 +7905,67 @@ class Grape::Util::InheritableSetting
   # +rescue_from+ was never called. Record them with #add_rescue_options;
   # the backing store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:340
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:399
   def rescue_options; end
 
   # Drops this scope's own validations, declared params and params
   # documentation once an endpoint has consumed them (see
   # +reset_validations!+ in DSL::Validations). Inherited entries are kept.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:306
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:365
   def reset_validations!; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def root_prefix; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def root_prefix=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:35
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:44
   def route; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:168
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:220
   def route_declared_params; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:172
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:224
   def route_declared_params=(declared_params); end
 
   # Endpoint description recorded by +desc+ (see DSL::Desc), consumed by
   # +route+. An empty Hash when +desc+ was never called.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:189
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:241
   def route_description; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:193
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:245
   def route_description=(description); end
 
   # Resets the instance store of per-route settings.
   # @api private
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:150
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:202
   def route_end; end
 
   # Path => renamed-name map recorded by +as:+ (see ParamsScope), consumed
   # by #declared. Record entries with #add_route_renamed_param; an empty
   # Hash when nothing was renamed.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:179
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:231
   def route_renamed_params; end
 
   # Read (when +value+ is nil) or write an arbitrary route-scoped setting.
   # This is the open store behind the +route_setting+ DSL; the known keys
   # have the dedicated accessors above.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:207
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:261
   def route_setting(key, value = T.unsafe(nil)); end
 
   # The route-scope settings handed to each Grape::Router::Route: every
   # +route_setting+ registration, the description and renamed params,
-  # minus #route_validations / #route_declared_params.
+  # minus #route_validations / #route_declared_params and the
+  # +:unresolved_named_param+ that Endpoint#compile! raises for (see
+  # DSL::Parameters#use).
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:200
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:254
   def route_settings; end
 
   # Validator instances and declared-params entries for the route currently
@@ -6466,34 +7975,41 @@ class Grape::Util::InheritableSetting
   # up from mounting parents (see Endpoint#inherit_settings), and read back
   # by run_validators / #declared.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:160
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:212
   def route_validations; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:164
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:216
   def route_validations=(validations); end
+
+  # Whether +key+ resolves otherwise than before 4.2.0, when a nested
+  # scope read its settings from the enclosing scope as it stands now.
+  # @api private
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:198
+  def settled_otherwise?(key); end
 
   # Return a serializable hash of our values.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:226
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:280
   def to_hash; end
 
   # Validator instances registered by +params+ and +contract+ blocks,
   # outermost scope first. Record them with #add_validation; the backing
   # store is an internal detail.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:271
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:330
   def validations; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def version; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def version=(value); end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:65
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:74
   def version_options; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:66
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:75
   def version_options=(value); end
 
   protected
@@ -6501,7 +8017,7 @@ class Grape::Util::InheritableSetting
   # Used by +point_in_time_copy+ to populate a freshly-built instance
   # with cloned state from another instance of the same class.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:693
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:742
   def copy_state_from(source); end
 
   # The nearest scope's value for +key+: this scope's own override when it
@@ -6509,82 +8025,110 @@ class Grape::Util::InheritableSetting
   # truthiness, so a scope can deliberately override an inherited value
   # with nil (see #cascade).
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:629
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:682
   def inheritable(key); end
 
   # Whether any scope along the chain assigned +key+ — including one that
   # assigned nil, which #inheritable cannot distinguish from never-set.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:637
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:689
   def inheritable?(key); end
 
   # Every inheritable value along the chain resolved into one Hash, nearest
   # scope winning. May be the root scope's own Hash: treat it as read-only.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:645
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:693
   def inheritable_values; end
+
+  # #inheritable as it resolved before #nest settled anything.
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:685
+  def live_inheritable(key); end
 
   # Nearest scope's handlers first: Middleware::Error scans with +find+,
   # so a nested scope's registrations must precede inherited ones even
   # when an outer scope registered a more specific class.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:683
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:732
   def merged_rescue_handlers(key); end
 
   # This scope's own inheritable overrides, before inheritance; nil when
   # the scope overrode nothing. Peer access for #copy_state_from and #==.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:623
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:673
   def namespace_inheritable; end
 
   # This scope's own +rescue_from+ registrations, before inheritance:
   # {rescue_handlers: {klass => handler}, base_only_rescue_handlers: {...}}.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:655
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:704
   def rescue_handler_maps; end
+
+  # Peer access for #nest, #copy_state_from and #==.
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:676
+  def settled; end
+
+  # Peer access for #nest, #copy_state_from and #==.
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:676
+  def settled=(_arg0); end
 
   # This scope's own stackable registrations, before inheritance; nil when
   # the scope registered nothing. Peer access for #copy_state_from and #==.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:659
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:708
   def stackable_values; end
 
   # Every registration for +key+ along the chain, outermost scope first;
   # the frozen EMPTY_STACK when there is none. May be the root scope's own
   # Array: treat it as read-only.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:664
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:713
   def stacked(key); end
 
   # Every key registered along the chain, outermost scope's keys first.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:673
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:722
   def stacked_keys; end
 
   private
 
+  # Where +key+ resolves past this scope (see #nest).
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:760
+  def enclosing(key); end
+
   # Deep-merges a stackable key's registrations into one Hash, nearest
   # scope winning; nil when nothing is registered.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:749
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:813
   def namespace_stackable_with_hash(key); end
+
+  # The +:all+ entry is added on read, so it follows the scope's own
+  # handlers however they were interleaved with the +rescue_from :all+.
+  # Only #rescue_handlers carries it: Middleware::Error scans every
+  # scope's exact-match handlers before any of these.
+  #
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:766
+  def own_rescue_handlers(key); end
 
   # #== between two scopes hanging off the same parent.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:734
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:798
   def same_own_state?(other); end
 
   # Compares two lazily-allocated own stackable stores (see #stack): nil and
   # an emptied Hash both mean "registered nothing".
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:741
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:805
   def same_own_store?(mine, theirs); end
 
   # Overrides +key+ for this scope, leaving the enclosing scopes' value
   # untouched. The store is allocated on first use. Returns the assigned
   # value, since the writers built on it are +=+ methods.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:712
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:776
   def set_inheritable(key, value); end
 
   # Appends one registration for +key+ to this scope, leaving inherited
@@ -6592,26 +8136,26 @@ class Grape::Util::InheritableSetting
   # registered value, since this replaced an assignment expression and the
   # +add_*+ writers built on it inherited that return value.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:720
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:784
   def stack(key, value); end
 
   # Drops this scope's own registrations for +keys+; inherited ones are
   # kept, since they belong to the enclosing scopes.
   #
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:727
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:791
   def unstack(*keys); end
 
   class << self
     # Retrieve global settings.
     #
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:47
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:56
     def global; end
 
     # Clear all global settings.
     # @api private
     # @note only for testing
     #
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:54
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:63
     def reset_global!; end
 
     private
@@ -6620,7 +8164,7 @@ class Grape::Util::InheritableSetting
     # applies to the scope and everything nested under it, and a predicate,
     # false when never set. The backing store is an internal detail.
     #
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:73
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:82
     def inheritable_flag(*keys); end
 
     # Declares a nearest-wins scalar per key: a nested scope's assignment
@@ -6629,7 +8173,7 @@ class Grape::Util::InheritableSetting
     # resolves the key along the chain, nil when never set. The backing
     # store is an internal detail.
     #
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:63
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:72
     def inheritable_property(*keys); end
   end
 end
@@ -6637,13 +8181,13 @@ end
 # Maps the callbacks DSL method names to their pluralized
 # namespace-stackable storage keys (see #callbacks / #add_callback).
 #
-# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:23
+# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:24
 Grape::Util::InheritableSetting::CALLBACK_STORE_KEYS = T.let(T.unsafe(nil), Hash)
 
 # Shared empty result for #stacked / #stacked_keys when nothing is
 # registered anywhere in the chain, so neither hands out a mutable Array.
 #
-# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:33
+# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:42
 Grape::Util::InheritableSetting::EMPTY_STACK = T.let(T.unsafe(nil), Array)
 
 # Immutable snapshot of the settings Router::Pattern::Path reads to
@@ -6653,40 +8197,50 @@ Grape::Util::InheritableSetting::EMPTY_STACK = T.let(T.unsafe(nil), Array)
 # production caller, so it stays a plain Data with no keyword
 # defaults.
 #
-# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
 class Grape::Util::InheritableSetting::PathSettings < ::Data
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def content_types; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def format; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def mount_path; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def root_prefix; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def version; end
 
-  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+  # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
   def version_options; end
 
   class << self
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
     def [](*_arg0); end
 
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
     def inspect; end
 
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
     def members; end
 
-    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:600
+    # pkg:gem/grape#lib/grape/util/inheritable_setting.rb:650
     def new(*_arg0); end
   end
 end
+
+# What the setting methods of the DSL -- +format+, +content_type+,
+# +version+, +prefix+ and the like -- assign for a route to read. A
+# scope nested by +namespace+ takes these as they stood where it was
+# declared (see #nest). Registrations, such as +use+, +helpers+, +auth+
+# or +rescue_from+, reach it wherever they are declared. A Hash, since
+# most keys looked up through a nested scope are not among them.
+#
+# pkg:gem/grape#lib/grape/util/inheritable_setting.rb:38
+Grape::Util::InheritableSetting::SETTING_KEYS = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/grape#lib/grape/util/endpoint_configuration.rb:8
 module Grape::Util::Lazy; end
@@ -6737,40 +8291,80 @@ end
 #
 # pkg:gem/grape#lib/grape/util/lazy/value.rb:27
 class Grape::Util::Lazy::Value < ::Grape::Util::Lazy::Base
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:30
-  def initialize(config, path = T.unsafe(nil)); end
+  # @param on_write [#call, nil] called with each {#[]=} on this Value and on the Values {#[]} returns,
+  #   as a block for it to run: it sees the configuration before and after the write.
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:32
+  def initialize(config, path = T.unsafe(nil), on_write = T.unsafe(nil)); end
+
+  # (see #==)
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:72
+  def !; end
+
+  # (see #==)
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:67
+  def !=(_other); end
+
+  # A read has no value where an API is declared, so it cannot be
+  # compared or negated there: it is an object, always truthy and equal
+  # to nothing, whatever the configuration turns out to hold. Answering
+  # would quietly decide <tt>given(configuration[:secure] == true)</tt>
+  # and <tt>given(!configuration[:public])</tt> against the declaration,
+  # so these raise instead.
+  #
+  # @raise [Grape::Exceptions::UnevaluatedConfiguration]
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:62
+  def ==(_other); end
 
   # @return [Value] the same read, one key deeper.
   #
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:37
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:40
   def [](key); end
 
   # Writes back to the configuration this was read from, backing
   # <tt>API.configure { |config| config[:key] = value }</tt>.
   #
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:43
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:46
   def []=(key, value); end
 
   # @return [Object] what this path holds in the configuration it was read
   #   from, or +nil+ where the path leads nowhere - which is every path on
   #   a base instance, whose configuration stays empty until it is mounted.
   #
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:50
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:79
   def evaluate; end
 
   # @return [Object] what this path holds in +configuration+, the
   #   configuration of the instance being mounted right now.
   #
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:56
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:85
   def evaluate_from(configuration); end
 
   # pkg:gem/grape#lib/grape/util/lazy/value.rb:28
   def path; end
 
+  # @return [Boolean] whether +configuration+ holds this path, whatever
+  #   the value there, +nil+ included.
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:91
+  def set_in?(configuration); end
+
   protected
 
-  # pkg:gem/grape#lib/grape/util/lazy/value.rb:62
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:112
   def at(keys); end
+
+  # An index within the Array, or anything else Array#[] takes, such
+  # as a Range, that finds something there.
+  #
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:108
+  def in_array?(array, key); end
+
+  # pkg:gem/grape#lib/grape/util/lazy/value.rb:97
+  def set?(keys); end
 end
 
 # pkg:gem/grape#lib/grape/util/media_type.rb:5
@@ -6780,22 +8374,22 @@ class Grape::Util::MediaType
   # strings are what it writes into the env. The arguments are copied
   # rather than frozen, as they are the caller's.
   #
-  # A +subtype+ naming a vendor other than +vendor+ is parsed as it would
-  # be without one.
+  # A +subtype+ naming a vendor other than the one +vendor_pattern+ is for
+  # is parsed as it would be without one.
   #
-  # pkg:gem/grape#lib/grape/util/media_type.rb:39
-  def initialize(type:, subtype:, vendor: T.unsafe(nil)); end
+  # pkg:gem/grape#lib/grape/util/media_type.rb:45
+  def initialize(type:, subtype:, vendor_pattern: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/util/media_type.rb:52
+  # pkg:gem/grape#lib/grape/util/media_type.rb:58
   def ==(other); end
 
-  # pkg:gem/grape#lib/grape/util/media_type.rb:60
+  # pkg:gem/grape#lib/grape/util/media_type.rb:66
   def eql?(other); end
 
   # pkg:gem/grape#lib/grape/util/media_type.rb:6
   def format; end
 
-  # pkg:gem/grape#lib/grape/util/media_type.rb:62
+  # pkg:gem/grape#lib/grape/util/media_type.rb:68
   def hash; end
 
   # pkg:gem/grape#lib/grape/util/media_type.rb:6
@@ -6811,14 +8405,24 @@ class Grape::Util::MediaType
   def version; end
 
   class << self
-    # pkg:gem/grape#lib/grape/util/media_type.rb:67
-    def best_quality(header, available_media_types, vendor: T.unsafe(nil)); end
+    # pkg:gem/grape#lib/grape/util/media_type.rb:84
+    def best_quality(header, available_media_types, vendor_pattern: T.unsafe(nil)); end
 
     # pkg:gem/grape#lib/grape/util/media_type.rb:80
+    def compound_format?(subtype); end
+
+    # pkg:gem/grape#lib/grape/util/media_type.rb:97
     def match?(media_type); end
 
-    # pkg:gem/grape#lib/grape/util/media_type.rb:71
-    def parse(media_type, vendor: T.unsafe(nil)); end
+    # pkg:gem/grape#lib/grape/util/media_type.rb:88
+    def parse(media_type, vendor_pattern: T.unsafe(nil)); end
+
+    # The pattern that parses a media type for +vendor+, keeping a hyphen
+    # in a version, to be passed as +vendor_pattern:+. Look it up where the
+    # vendor is declared, once.
+    #
+    # pkg:gem/grape#lib/grape/util/media_type.rb:76
+    def vendor_pattern(vendor); end
 
     private
 
@@ -6826,10 +8430,16 @@ class Grape::Util::MediaType
     # literally, so the header has to be down-cased to be compared against
     # them at all.
     #
-    # pkg:gem/grape#lib/grape/util/media_type.rb:89
+    # pkg:gem/grape#lib/grape/util/media_type.rb:106
     def best_quality_media_type(header, available_media_types); end
   end
 end
+
+# pkg:gem/grape#lib/grape/util/media_type.rb:8
+Grape::Util::MediaType::FORMAT_PATTERN = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/grape#lib/grape/util/media_type.rb:9
+Grape::Util::MediaType::VALID_FORMAT = T.let(T.unsafe(nil), Regexp)
 
 # based on the HTTP Accept header with the pattern:
 # application/vnd.:vendor-:version+:format
@@ -6838,7 +8448,7 @@ end
 # (RFC 9110 §8.3.1), while a vendor and version are declared in the DSL
 # in the case they will be compared in.
 #
-# pkg:gem/grape#lib/grape/util/media_type.rb:14
+# pkg:gem/grape#lib/grape/util/media_type.rb:18
 Grape::Util::MediaType::VENDOR_VERSION_HEADER_REGEX = T.let(T.unsafe(nil), Regexp)
 
 # The pattern above cannot tell where a vendor ends and a version begins
@@ -6847,12 +8457,47 @@ Grape::Util::MediaType::VENDOR_VERSION_HEADER_REGEX = T.let(T.unsafe(nil), Regex
 # version +20+. Given the vendor it is parsed for, the vendor is spelled
 # out and everything after it up to the format is the version.
 #
-# Keyed by the vendors APIs declare, never by what a client sends.
+# Keyed by the vendors APIs declare, never by what a client sends, and
+# read through {.vendor_pattern} where a vendor is declared, so that a
+# request reads no shared, mutable state.
 #
-# pkg:gem/grape#lib/grape/util/media_type.rb:23
+# pkg:gem/grape#lib/grape/util/media_type.rb:29
 class Grape::Util::MediaType::VendorVersionHeaderRegexCache < ::Grape::Util::Cache
-  # pkg:gem/grape#lib/grape/util/media_type.rb:24
+  # pkg:gem/grape#lib/grape/util/media_type.rb:30
   def initialize; end
+end
+
+# The scope a Grape API is mounted in, as the API sees it: a scope
+# InheritableSetting#nest nests there, the way +namespace+ does. So what
+# the scope registers below the +mount+ reaches the mounted routes, as it
+# reaches a namespace declared there, while its settings stay as they stood
+# at the mount.
+#
+# Remove in 5.0, with the warnings it answers for: +mount+ can then nest a
+# plain InheritableSetting.
+#
+# @example
+#   namespace :admin do
+#     mount Admin::Stats
+#     http_basic { |username, password| ... } # protects Admin::Stats too
+#   end
+# @api private
+#
+# pkg:gem/grape#lib/grape/util/mount_scope.rb:20
+class Grape::Util::MountScope < ::Grape::Util::InheritableSetting
+  # Until 4.2.0 a mount held a point-in-time copy of the scope, the #settled
+  # one, so the settings of the mounted routes resolved there rather than
+  # live (see Endpoint::SettingsAfterNamespaceWarning). Public, as the
+  # scopes of the mounted API ask it.
+  #
+  # pkg:gem/grape#lib/grape/util/mount_scope.rb:29
+  def changed_since_settled?; end
+
+  # pkg:gem/grape#lib/grape/util/mount_scope.rb:31
+  def live_inheritable(key); end
+
+  # pkg:gem/grape#lib/grape/util/mount_scope.rb:23
+  def settled; end
 end
 
 # pkg:gem/grape#lib/grape/util/path_normalizer.rb:5
@@ -6949,7 +8594,7 @@ end
 #   rescue_from ArgumentError do ... end   # never runs
 #
 # Warn rather than reorder: which should win is the author's call, and
-# +rescue_from :all+ (consulted only after the registered handlers) already
+# +rescue_from :all+ (consulted only after its scope's registered handlers) already
 # offers "broad first, specific still wins" to anyone who wants it.
 #
 # pkg:gem/grape#lib/grape/util/shadowed_rescue_handlers.rb:17
@@ -7049,10 +8694,10 @@ Grape::Util::StackableValues::EMPTY = T.let(T.unsafe(nil), Array)
 module Grape::Util::Translation
   private
 
-  # pkg:gem/grape#lib/grape/util/translation.rb:33
+  # pkg:gem/grape#lib/grape/util/translation.rb:32
   def fallback_locale?(locale); end
 
-  # pkg:gem/grape#lib/grape/util/translation.rb:37
+  # pkg:gem/grape#lib/grape/util/translation.rb:36
   def fallback_locale_unavailable?; end
 
   # Extra keyword args (**) are forwarded verbatim to I18n as interpolation
@@ -7072,6 +8717,33 @@ Grape::Util::Translation::FALLBACK_LOCALE = T.let(T.unsafe(nil), Symbol)
 #
 # pkg:gem/grape#lib/grape/util/translation.rb:10
 Grape::Util::Translation::MISSING = T.let(T.unsafe(nil), T.untyped)
+
+# A list that does not keep its elements alive, in the order they were
+# added. Grape::API lists its instances in one: a mount belongs to the API
+# mounting it, and goes when that API does.
+#
+# pkg:gem/grape#lib/grape/util/weak_list.rb:8
+class Grape::Util::WeakList
+  include ::Enumerable
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:11
+  def initialize; end
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:16
+  def <<(element); end
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:21
+  def delete(element); end
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:25
+  def each(&); end
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:34
+  def last; end
+
+  # pkg:gem/grape#lib/grape/util/weak_list.rb:30
+  def size; end
+end
 
 # pkg:gem/grape#lib/grape/version.rb:4
 Grape::VERSION = T.let(T.unsafe(nil), String)
@@ -7109,25 +8781,25 @@ end
 #
 # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:14
 class Grape::Validations::AttributesIterator
-  # +scope+ is static per validator; only +params+ varies per request, so
-  # an instance can be built once and reused (it keeps no request-derived
-  # state). Reused instances are shared across threads, so +each+ must
-  # stay free of mutable instance state.
+  # Built once per scope (see ParamsScope#attributes_iterator) and shared
+  # by its validators: only +params+ varies per request, and it keeps no
+  # request-derived state. Instances are shared across threads, so +each+
+  # must stay free of mutable instance state.
   #
   # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:19
   def initialize(scope); end
 
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:30
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:31
   def each(params, &); end
 
   private
 
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:74
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:75
   def do_each(params_to_process, tracker, index_scope, parent_indices, sent_elements, &); end
 
   # Primitives like Integers and Booleans don't respond to +empty?+.
   #
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:104
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:112
   def empty?(value); end
 
   # Where each element's index is recorded depends on the scope and on
@@ -7137,7 +8809,7 @@ class Grape::Validations::AttributesIterator
   # nearest element-iterating ancestor, so full_name still produces the
   # right bracketed index.
   #
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:68
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:69
   def index_scope_for(iterates_elements, array_params); end
 
   # Whether +values+, reached through +parent_indices+, are elements of the
@@ -7146,7 +8818,7 @@ class Grape::Validations::AttributesIterator
   # is left out (see ParamsScope#should_validate?, which answers that for
   # the Array at the root). Checked once per Array rather than per element.
   #
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:99
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:107
   def sent_elements?(values, parent_indices); end
 
   # This is a special case so that we can ignore trees where option
@@ -7154,7 +8826,7 @@ class Grape::Validations::AttributesIterator
   # at the parameter parsing stage as they are required to ensure
   # the correct indexing is maintained
   #
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:125
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:133
   def skip?(val); end
 
   # Each parent index belongs to the next element-iterating scope up the
@@ -7162,13 +8834,13 @@ class Grape::Validations::AttributesIterator
   # +parent_indices+ holds at most +array_depth - 1+ entries, and
   # +target_scope+ has that many iterating ancestors.
   #
-  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:112
+  # pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:120
   def store_indices(tracker, target_scope, index, parent_indices); end
 end
 
 # The top-level call's parent indices; only ever read.
 #
-# pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:59
+# pkg:gem/grape#lib/grape/validations/attributes_iterator.rb:60
 Grape::Validations::AttributesIterator::NO_PARENT_INDICES = T.let(T.unsafe(nil), Array)
 
 # Immutable value object describing how a parameter is coerced. Assembled
@@ -7200,6 +8872,15 @@ class Grape::Validations::CoerceOptions < ::Data
     # pkg:gem/grape#lib/grape/validations/coerce_options.rb:15
     def [](*_arg0); end
 
+    # Every CoerceValidator holds one, and most declarations name a type
+    # that others name as well: each is built once and shared. Not a
+    # callable +coerce_method+, which is a new object each time its
+    # declaration runs (Types.build_coercer does not cache it either), nor
+    # the coercer of a multiple-type declaration, built for it alone.
+    #
+    # pkg:gem/grape#lib/grape/validations/coerce_options.rb:27
+    def for(type:, coerce_method:, message:); end
+
     # pkg:gem/grape#lib/grape/validations/coerce_options.rb:15
     def inspect; end
 
@@ -7209,6 +8890,12 @@ class Grape::Validations::CoerceOptions < ::Data
     # pkg:gem/grape#lib/grape/validations/coerce_options.rb:15
     def new(*_arg0); end
   end
+end
+
+# pkg:gem/grape#lib/grape/validations/coerce_options.rb:33
+class Grape::Validations::CoerceOptions::Cache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/validations/coerce_options.rb:34
+  def initialize; end
 end
 
 # pkg:gem/grape#lib/grape/validations/contract_scope.rb:5
@@ -7222,34 +8909,177 @@ class Grape::Validations::ContractScope
   def initialize(api, contract = T.unsafe(nil), &block); end
 end
 
+# Until 5.0: how ParamsScope#scoped_validator builds a validator of a
+# class Grape does not ship. It may read +@scope+, so it is built for its
+# declaration, with the scope, unless its #initialize takes none. Its
+# #validate or #validate! may take no scope either, and it is then called
+# without one (see Validators::Base#validate).
+#
+# What 5.0 will not do is deprecated when the class is declared: an
+# #initialize that requires the scope, and a #validate or #validate!
+# that takes none. A class that does neither gets a DeprecatedScope,
+# which warns when the validator reads it.
+#
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:15
+module Grape::Validations::CustomValidator
+  private
+
+  # +declaration+ is what ParamsScope#scoped_validator builds a validator
+  # from: its class, attrs, options, required and opts.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:24
+  def bind(declaration, scope); end
+
+  # The validator +declaration+ makes, given +scope+ if its #initialize
+  # takes one.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:36
+  def build(_arg0, scope); end
+
+  # What +validator_class+ is called with that 5.0 will not call it with.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:43
+  def deprecations(validator_class); end
+
+  # Whether +validator_class+'s #initialize cannot be built without the
+  # scope.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:67
+  def requires_scope?(validator_class); end
+
+  # Whether +validator_class+'s #initialize can be given the scope, as
+  # every #initialize before 5.0 was.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:60
+  def takes_scope?(validator_class); end
+
+  # Whether +validator_class+ overrides #validate or #validate! with a
+  # method that takes no scope.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:73
+  def validates_in_own_scope?(validator_class); end
+
+  class << self
+    # +declaration+ is what ParamsScope#scoped_validator builds a validator
+    # from: its class, attrs, options, required and opts.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:24
+    def bind(declaration, scope); end
+
+    # The validator +declaration+ makes, given +scope+ if its #initialize
+    # takes one.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:36
+    def build(_arg0, scope); end
+
+    # What +validator_class+ is called with that 5.0 will not call it with.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:43
+    def deprecations(validator_class); end
+
+    # Whether +validator_class+'s #initialize cannot be built without the
+    # scope.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:67
+    def requires_scope?(validator_class); end
+
+    # Whether +validator_class+'s #initialize can be given the scope, as
+    # every #initialize before 5.0 was.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:60
+    def takes_scope?(validator_class); end
+
+    # Whether +validator_class+ overrides #validate or #validate! with a
+    # method that takes no scope.
+    #
+    # pkg:gem/grape#lib/grape/validations/custom_validator.rb:73
+    def validates_in_own_scope?(validator_class); end
+  end
+end
+
+# What a custom validator built with a scope finds in +@scope+ and
+# #scope until 5.0: that scope, warning the first time the validator
+# uses it.
+#
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:80
+class Grape::Validations::CustomValidator::DeprecatedScope < ::BasicObject
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:81
+  def initialize(scope, validator_class); end
+
+  # A BasicObject has no #respond_to? to ask #respond_to_missing?: it
+  # comes here and is forwarded too.
+  #
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:89
+  def method_missing(name, *, **, &); end
+
+  private
+
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:96
+  def deprecated(callstack); end
+end
+
+# A custom validator whose #validate or #validate! takes no scope,
+# called without one: it runs in the scope it was built with.
+#
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:126
+class Grape::Validations::CustomValidator::InOwnScope < ::Grape::Validations::ScopedValidator
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:127
+  def validate(request); end
+
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:133
+  def validate!(params); end
+end
+
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:16
+Grape::Validations::CustomValidator::POSITIONAL = T.let(T.unsafe(nil), Array)
+
+# A custom validator with the scope that declared it. Its #validate may
+# be its own, and raise for an attribute by its name alone, which is
+# named in the scope here (see Validators::Base#validation_error!).
+# #validate! is only called for a +oneof+ variant, which keeps no
+# error.
+#
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:112
+class Grape::Validations::CustomValidator::Scoped < ::Grape::Validations::ScopedValidator
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:113
+  def validate(request); end
+
+  # pkg:gem/grape#lib/grape/validations/custom_validator.rb:119
+  def validate!(params); end
+end
+
+# pkg:gem/grape#lib/grape/validations/custom_validator.rb:17
+Grape::Validations::CustomValidator::VALIDATE_ARGUMENTS = T.let(T.unsafe(nil), Hash)
+
 # Stand-in for the +@api+ object that {ParamsScope} normally writes to.
 # Used when evaluating a single variant block of a +oneof:+ schema so that
 # the variant's validators are captured locally rather than registered on
 # the real API. Exposes only the slice of the API surface that
-# ParamsScope and its helpers touch during definition.
+# ParamsScope and its helpers touch during definition, and answers
+# +configuration+ with that of the API the +oneof:+ is declared in.
 #
-# pkg:gem/grape#lib/grape/validations/oneof_collector.rb:10
+# pkg:gem/grape#lib/grape/validations/oneof_collector.rb:11
 class Grape::Validations::OneofCollector
   extend ::Forwardable
 
-  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:17
-  def initialize; end
+  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:18
+  def initialize(configuration); end
 
-  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:22
+  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:14
   def configuration; end
 
-  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:13
+  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:14
   def inheritable_setting; end
 
-  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:15
+  # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:16
   def validations(*, **, &); end
 
   class << self
     # Evaluate +variant_block+ in a fresh +ParamsScope+ backed by a new
     # collector and return the validators that the block registered.
     #
-    # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:28
-    def collect(variant_block); end
+    # pkg:gem/grape#lib/grape/validations/oneof_collector.rb:26
+    def collect(variant_block, configuration); end
   end
 end
 
@@ -7262,33 +9092,41 @@ end
 #
 # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:11
 class Grape::Validations::ParamScopeTracker
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:36
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:48
   def index_for(scope); end
+
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:40
+  def index_tracker; end
 
   # Returns qualifying params for +scope+, or EMPTY_PARAMS if none were stored.
   # Note: an explicitly stored empty array and "never stored" are treated identically
   # by callers (both yield a blank result that falls through to the parent params).
   #
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:43
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:55
   def qualifying_params(scope); end
 
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:32
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:44
   def store_index(scope, index); end
 
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:47
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:59
   def store_qualifying_params(scope, params); end
 
   private
 
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:53
-  def index_tracker; end
-
-  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:57
+  # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:65
   def qualifying_params_tracker; end
 
   class << self
     # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:28
     def current; end
+
+    # The running request's index of each Array scope, or nil outside of
+    # +.track+. A loop over an Array's elements stores into it directly:
+    # through #store_index, each element cost two more method calls for
+    # every validator of the scope.
+    #
+    # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:36
+    def current_index_tracker; end
 
     # pkg:gem/grape#lib/grape/validations/param_scope_tracker.rb:20
     def track; end
@@ -7362,29 +9200,36 @@ class Grape::Validations::ParamsScope
   # pkg:gem/grape#lib/grape/validations/params_scope.rb:105
   def initialize(api:, element: T.unsafe(nil), element_renamed: T.unsafe(nil), parent: T.unsafe(nil), optional: T.unsafe(nil), type: T.unsafe(nil), group: T.unsafe(nil), dependent_on: T.unsafe(nil), &block); end
 
-  # Whether #should_validate? answers true for every request: this scope
-  # and each of its ancestors is required and depends on nothing, so
-  # neither the params nor the parent chain have anything to say.
-  # @return [Boolean]
+  # Aliases of attr_readers, which keep their fast path: every validator
+  # asks on every request. Settled in #settle_validation.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:226
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:234
   def always_validated?; end
 
   # pkg:gem/grape#lib/grape/validations/params_scope.rb:6
   def array_depth; end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:175
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:173
   def attr_meets_dependency?(params); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:213
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:6
+  def attributes_iterator; end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:211
   def brackets(val); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:133
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:131
   def configuration; end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:236
+  def direct_elements?; end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:235
+  def direct_params?; end
 
   # @return [String] the proper attribute name, with nesting considered.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:197
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:195
   def full_name(name, index: T.unsafe(nil)); end
 
   # pkg:gem/grape#lib/grape/validations/params_scope.rb:6
@@ -7396,7 +9241,7 @@ class Grape::Validations::ParamsScope
   # stores, cannot stand in for any of them.
   # @return [Boolean]
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:158
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:156
   def independent?; end
 
   # Whether this scope's params resolve to one entry per element, which is
@@ -7407,20 +9252,20 @@ class Grape::Validations::ParamsScope
   # the Array class, so an +== Array+ test quietly excluded it.
   # @return [Boolean]
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:252
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:261
   def iterates_elements?; end
 
   # A lateral scope is subordinate to its parent, but its keys are at the
   # same level as its parent and thus is not contained within an element.
   # @return [Boolean] whether or not this scope is lateral
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:259
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:268
   def lateral?; end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:162
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:160
   def meets_dependency?(params, request_params); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:182
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:180
   def meets_hash_dependency?(params); end
 
   # pkg:gem/grape#lib/grape/validations/params_scope.rb:6
@@ -7429,7 +9274,7 @@ class Grape::Validations::ParamsScope
   # A nested scope is contained in one of its parent's elements.
   # @return [Boolean] whether or not this scope is nested
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:241
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:250
   def nested?; end
 
   # @param params [Hash] initial hash of parameters
@@ -7458,18 +9303,13 @@ class Grape::Validations::ParamsScope
   # @return [Boolean] whether or not this scope needs to be present, or can
   #   be blank
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:265
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:274
   def required?; end
-
-  # @return [Boolean] whether or not this scope is the root-level scope
-  #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:218
-  def root?; end
 
   # @return [Boolean] whether or not this entire scope needs to be
   #   validated
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:140
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:138
   def should_validate?(parameters); end
 
   # pkg:gem/grape#lib/grape/validations/params_scope.rb:6
@@ -7481,7 +9321,7 @@ class Grape::Validations::ParamsScope
   # always validated, an optional one whenever its params are there.
   # @return [Boolean]
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:235
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:244
   def validated_when_given?; end
 
   protected
@@ -7494,7 +9334,7 @@ class Grape::Validations::ParamsScope
   # +given+ block stays attributed to the lateral scope that declared it
   # rather than to the parent that stores it.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:301
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:310
   def push_declared_params(attrs, as: T.unsafe(nil), declared_params_scope: T.unsafe(nil)); end
 
   # This scope's params, once it and every scope above it has been found
@@ -7507,7 +9347,7 @@ class Grape::Validations::ParamsScope
   # effect, so checking from the root down rather than from here up reaches
   # the same answer.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:280
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:289
   def validated_params(parameters); end
 
   private
@@ -7519,17 +9359,25 @@ class Grape::Validations::ParamsScope
   # built one of those Arrays per entry, for every optional Hash scope of
   # every request.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:577
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:620
   def all_element_blank?(scoped_params); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:332
+  # Whether #should_validate? answers true for every request: this scope
+  # and each of its ancestors is required and depends on nothing, so
+  # neither the params nor the parent chain have anything to say.
+  # @return [Boolean]
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:219
+  def always_validated; end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:354
   def build_full_path; end
 
   # Enforce correct usage of :coerce_with on a CoerceOptions.
   # We do not allow coercion without a type, nor with +JSON+ as a type
   # since that defines its own coercion method.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:513
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:554
   def check_coerce_with(coerce_options); end
 
   # Translate a `oneof: [proc, proc, ...]` declaration into a list of
@@ -7542,7 +9390,7 @@ class Grape::Validations::ParamsScope
   # +validations+, which is the options Hash the +requires+/+optional+ call
   # site built.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:549
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:590
   def collected_oneof(validations); end
 
   # Pushes declared params to parent or settings, then clears @declared_params.
@@ -7550,13 +9398,13 @@ class Grape::Validations::ParamsScope
   # one place: this method both consumes and invalidates the ivar so that
   # push_declared_params cannot be called on the frozen scope later.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:448
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:470
   def configure_declared_params; end
 
   # Each of +fields+ as optional, with its options in +using+; one +using+
   # does not hold is left out.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:381
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:403
   def declare_optional_fields(fields, using); end
 
   # +required+ is the DSL's own signal — +requires+ passes true, +optional+
@@ -7571,28 +9419,48 @@ class Grape::Validations::ParamsScope
   # used to — deprecated rather than dropped, so nothing changes under an
   # API that relies on it until the key is ignored outright.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:499
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:540
   def declared_validations(validations, required); end
+
+  # Whether a validator walks the elements of this scope's Array as the
+  # request sent it (see Validators::Base#validate_elements!).
+  # @return [Boolean]
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:230
+  def direct_elements; end
+
+  # Whether a validator finds this scope's params with one #params call:
+  # no scope on the chain iterates elements or depends on a param (see
+  # Validators::Base#validate_attributes!).
+  # @return [Boolean]
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:225
+  def direct_params; end
 
   # Every element-iterating scope on the chain adds one level of nesting to
   # what {#params} returns, because +map_params+ maps over the array it
   # resolved from the parent. Counting them tells {AttributesIterator} how
   # deep the declaration says the params for this scope may legitimately be.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:467
+  # A lateral scope adds none: it has no element to map, so its params are
+  # its parent's. A +given+ in an Array scope still iterates their elements
+  # (see #new_lateral_scope), but counting it put every element it reads one
+  # level short of where the iterator looks for the elements a request sent.
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:506
   def find_array_depth; end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:457
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:479
   def find_nearest_array_ancestor; end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:310
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:319
   def map_params(params, element, is_array: T.unsafe(nil)); end
 
   # What a Hash without the element maps to: EmptyOptionalValue for an
   # optional scope's element of an Array, which the validators pass over,
   # and an empty Hash otherwise.
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:328
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:337
   def missing_element(is_array); end
 
   # Returns a new parameter scope, subordinate to the current one, sharing
@@ -7600,7 +9468,7 @@ class Grape::Validations::ParamsScope
   # @param group [Hash] common options to merge into each parameter in the scope
   # @yield parameter scope
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:440
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:462
   def new_group_scope(group, &); end
 
   # Returns a new parameter scope, not nested under any current-level param
@@ -7609,7 +9477,7 @@ class Grape::Validations::ParamsScope
   #   validates if these parameters from the above scope are present
   # @yield parameter scope
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:425
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:447
   def new_lateral_scope(dependent_on:, &); end
 
   # Returns a new parameter scope, subordinate to the current one and nested
@@ -7621,7 +9489,7 @@ class Grape::Validations::ParamsScope
   #   is optional or not (and hence, whether this block's params will be).
   # @yield parameter scope
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:396
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:418
   def new_scope(element, type:, as:, optional: T.unsafe(nil), &); end
 
   # Add a new parameter which should be renamed when using the +#declared+
@@ -7632,25 +9500,49 @@ class Grape::Validations::ParamsScope
   # @param new_name [String, Symbol] the new name of the parameter (the
   #   renamed name, with the +as: ...+ semantic)
   #
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:346
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:368
   def push_renamed_param(path, new_name); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:370
+  # The scopes below a +given+ read its Array params from here (see
+  # #params). An element that does not meet the dependency becomes
+  # EmptyOptionalValue, which they pass over, rather than being dropped:
+  # the ones that do then keep the index the request sent them at, which
+  # is the one their errors name.
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:346
+  def qualifying_elements(params, request_params); end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:392
   def require_optional_fields(context, using:, except: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:350
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:372
   def require_required_and_optional_fields(context, using:, except: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:559
+  # The validator for a declaration, in this scope. Grape's own are
+  # shared between the declarations that make them alike. Until 5.0, a
+  # custom one is built for its declaration (see CustomValidator).
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:607
+  def scoped_validator(validator_class, attrs, options, required, opts); end
+
+  # What validators read of the scope on every request, settled before
+  # its block runs, as a scope's parent, optionality, dependency and type
+  # all are: the iterator, and which path Validators::Base#validate!
+  # takes.
+  #
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:489
+  def settle_validation; end
+
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:600
   def validate(type, options, attrs, required, opts); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:527
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:568
   def validate_coerce(spec, attrs); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:521
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:562
   def validate_presence(spec, attrs); end
 
-  # pkg:gem/grape#lib/grape/validations/params_scope.rb:471
+  # pkg:gem/grape#lib/grape/validations/params_scope.rb:512
   def validates(attrs, validations, required: T.unsafe(nil)); end
 end
 
@@ -7706,6 +9598,37 @@ Grape::Validations::ParamsScope::RESERVED_DOCUMENTATION_KEYWORDS = T.let(T.unsaf
 # pkg:gem/grape#lib/grape/validations/params_scope.rb:45
 Grape::Validations::ParamsScope::SPECIAL_JSON = T.let(T.unsafe(nil), Array)
 
+# One of Grape's validators with the scope that declared it: what an
+# endpoint's validations hold (see ParamsScope#scoped_validator). The
+# validator holds no scope, so that one is shared by every declaration
+# that makes it alike.
+#
+# pkg:gem/grape#lib/grape/validations/scoped_validator.rb:9
+class Grape::Validations::ScopedValidator
+  extend ::Grape::Util::FreezeOnNew
+
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:14
+  def initialize(validator, scope); end
+
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:33
+  def fail_fast?; end
+
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:12
+  def scope; end
+
+  # Validators::Base#validate, run here rather than in a frame of its own:
+  # none of Grape's validators overrides it.
+  #
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:22
+  def validate(request); end
+
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:29
+  def validate!(params); end
+
+  # pkg:gem/grape#lib/grape/validations/scoped_validator.rb:12
+  def validator; end
+end
+
 # Immutable value object holding the two options every validator reads at
 # construction time: +allow_blank+ and +fail_fast+. Internal to
 # {Validators::Base}, which builds it from the +opts+ Hash so the public
@@ -7730,6 +9653,12 @@ class Grape::Validations::SharedOptions < ::Data
     # pkg:gem/grape#lib/grape/validations/shared_options.rb:13
     def [](*_arg0); end
 
+    # Every validator holds one, and declarations make only a handful of
+    # them: each is built once and shared by every validator that gets it.
+    #
+    # pkg:gem/grape#lib/grape/validations/shared_options.rb:22
+    def for(allow_blank:, fail_fast:); end
+
     # pkg:gem/grape#lib/grape/validations/shared_options.rb:13
     def inspect; end
 
@@ -7739,6 +9668,12 @@ class Grape::Validations::SharedOptions < ::Data
     # pkg:gem/grape#lib/grape/validations/shared_options.rb:13
     def new(*_arg0); end
   end
+end
+
+# pkg:gem/grape#lib/grape/validations/shared_options.rb:26
+class Grape::Validations::SharedOptions::Cache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/validations/shared_options.rb:27
+  def initialize; end
 end
 
 # Module for code related to grape's system for
@@ -8047,7 +9982,7 @@ class Grape::Validations::Types::CustomTypeCoercer
   # @param method [#parse,#call]
   #   optional coercion method. See class docs.
   #
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:49
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:99
   def initialize(type, method = T.unsafe(nil)); end
 
   # Coerces the given value.
@@ -8055,46 +9990,140 @@ class Grape::Validations::Types::CustomTypeCoercer
   # @param val [Object] value to be coerced
   # @return [Object] the coerced result
   #
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:58
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:108
   def call(val); end
 
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:67
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:117
   def coerced?(val); end
 
   private
 
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:73
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:123
   def build_coercion_method(type, method); end
 
-  # +dup+ before +map!+: the collection is whatever the user's coercion
-  # method returned — possibly frozen, possibly the input itself — so we
-  # must not mutate it in place. +dup+ also preserves the class, keeping a
-  # +Set+ a +Set+ (unlike +map+, which would return an +Array+).
-  #
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:96
-  def collection_symbolizer(method); end
-
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:113
-  def enumerable_type_check(type); end
-
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:88
-  def hash_symbolizer(method); end
-
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:81
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:131
   def infer_coercion_method(type, method); end
 
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:104
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:138
   def infer_type_check(type); end
-
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:117
-  def recursive_type_check(type, value); end
-
-  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:100
-  def symbolize_if_hash(item); end
 end
 
 # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:39
 Grape::Validations::Types::CustomTypeCoercer::COLLECTION_TYPES = T.let(T.unsafe(nil), Array)
+
+# +dup+ before +map!+: the collection is whatever the user's coercion
+# method returned — possibly frozen, possibly the input itself — so we
+# must not mutate it in place. +dup+ also preserves the class, keeping a
+# +Set+ a +Set+ (unlike +map+, which would return an +Array+).
+#
+# pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+class Grape::Validations::Types::CustomTypeCoercer::CollectionSymbolizer < ::Data
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:66
+  def call(val); end
+
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+  def coercion; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:65
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+class Grape::Validations::Types::CustomTypeCoercer::EnumerableCheck < ::Data
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:80
+  def call(value); end
+
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+  def type; end
+
+  private
+
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:84
+  def matches?(type, value); end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:79
+    def new(*_arg0); end
+  end
+end
+
+# What a coercer calls to coerce and to check. Frozen objects rather
+# than lambdas: a lambda carries the coercer as its self and the values
+# it closes over as they are, so a compiled API holding one could not
+# be frozen all the way down.
+#
+# A symbolizer hands back what it cannot symbolize for #call to judge,
+# so an InvalidValue keeps the message it carries and a value of
+# another type fails the type check. nil is invalid here, though a
+# coercion answering nil passes for any other type: a Hash or
+# collection coercion has always rejected it, and an API may rely on
+# that to refuse a value its coercion could not parse.
+#
+# pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+class Grape::Validations::Types::CustomTypeCoercer::HashSymbolizer < ::Data
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:53
+  def call(val); end
+
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+  def coercion; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:52
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+class Grape::Validations::Types::CustomTypeCoercer::InstanceCheck < ::Data
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:76
+  def call(value); end
+
+  # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+  def type; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:75
+    def new(*_arg0); end
+  end
+end
 
 # pkg:gem/grape#lib/grape/validations/types/custom_type_coercer.rb:38
 Grape::Validations::Types::CustomTypeCoercer::TYPE_CHECK_METHODS = T.let(T.unsafe(nil), Array)
@@ -8133,9 +10162,9 @@ class Grape::Validations::Types::CustomTypeCollectionCoercer < ::Grape::Validati
 
   # Coerces the given value.
   #
-  # @param value [Array<String>] an array of values to be coerced
-  # @return [Array,Set] the coerced result. May be an +Array+ or a
-  #   +Set+ depending on the setting given to the constructor
+  # @param value [Object] the candidate collection
+  # @return [Array,Set,InvalidValue] the parsed items as an +Array+ or a +Set+,
+  #   or an {InvalidValue} for a non-Enumerable, a Hash or an item that fails to parse
   #
   # pkg:gem/grape#lib/grape/validations/types/custom_type_collection_coercer.rb:42
   def call(value); end
@@ -8303,9 +10332,10 @@ end
 # +:types+, and will return the value returned by the first coercer
 # to successfully coerce the parameter value. Therefore if +String+ is
 # an allowed type it should be declared last, since it will always
-# successfully "coerce" the value.
+# successfully "coerce" the value. A type whose coercion raises is
+# skipped, as one that returns an {InvalidValue} is.
 #
-# pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:15
+# pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:16
 class Grape::Validations::Types::MultipleTypeCoercer
   extend ::Grape::Util::FreezeOnNew
 
@@ -8316,16 +10346,17 @@ class Grape::Validations::Types::MultipleTypeCoercer
   # @param method [#call,#parse] method by which values should be
   #   coerced. See class docs for default behaviour.
   #
-  # pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:24
+  # pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:25
   def initialize(types, method = T.unsafe(nil)); end
 
   # Coerces the given value.
   #
   # @param val [Object] value to be coerced
   # @return [Object,InvalidValue] the coerced result, or an instance
-  #   of {InvalidValue} if the value could not be coerced.
+  #   of {InvalidValue} if the value could not be coerced. It carries
+  #   the message of the last type that rejected the value with one.
   #
-  # pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:41
+  # pkg:gem/grape#lib/grape/validations/types/multiple_type_coercer.rb:43
   def call(val); end
 end
 
@@ -8338,10 +10369,10 @@ Grape::Validations::Types::PRIMITIVES = T.let(T.unsafe(nil), Array)
 #
 # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:9
 class Grape::Validations::Types::PrimitiveCoercer < ::Grape::Validations::Types::DryTypeCoercer
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:16
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:22
   def initialize(type, strict: T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:25
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:32
   def call(val); end
 
   protected
@@ -8352,7 +10383,7 @@ class Grape::Validations::Types::PrimitiveCoercer < ::Grape::Validations::Types:
   # is refused instead; a whole one such as 1.0 still becomes 1. Complex
   # numbers have no fractional part to test and are left to dry-types.
   #
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:58
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:66
   def fractional?(val); end
 
   # This method maintains logic which was defined by Virtus. For example,
@@ -8360,19 +10391,27 @@ class Grape::Validations::Types::PrimitiveCoercer < ::Grape::Validations::Types:
   # but Virtus wouldn't accept it. So, this method only exists to not introduce
   # breaking changes.
   #
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:46
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:54
   def reject?(val); end
 
   # Dry-Types treats an empty string as invalid. However, Grape considers an empty string as
   # absence of a value and coerces it into nil. See a discussion there
   # https://github.com/ruby-grape/grape/pull/2045
   #
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:65
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:73
   def treat_as_nil?(val); end
 
-  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:40
+  # pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:48
   def type; end
 end
+
+# What a Boolean param already holds when it needs no coercion.
+# Grape::API::Boolean has no instances for the +instance_of?+ check in
+# #call to find, so a JSON body's +true+ went through dry-types to come
+# back as itself.
+#
+# pkg:gem/grape#lib/grape/validations/types/primitive_coercer.rb:20
+Grape::Validations::Types::PrimitiveCoercer::BOOLEAN_VALUES = T.let(T.unsafe(nil), Array)
 
 # The input classes Virtus refused for a given declared type, keyed by
 # that type. Resolved once in #initialize rather than re-derived from
@@ -8461,6 +10500,105 @@ class Grape::Validations::Types::VariantCollectionCoercer
   # pkg:gem/grape#lib/grape/validations/types/variant_collection_coercer.rb:65
   def coerce_members(value); end
 end
+
+# The params of a request that its endpoint did not declare, answered 400
+# when +Grape.config.allow_undeclared_params+ is false.
+#
+# The names an endpoint declares -- with +requires+ and +optional+, in its
+# own +params+ block and its namespaces', as a +contract+'s keys, or as a
+# segment of its path -- are folded into a tree once, when the endpoint
+# compiles. Each name maps to the tree of the names declared under it, or
+# to nil when nothing is: a param declared without a block (a +File+, a
+# +type: Hash+ or +JSON+ without one, a +oneof:+) takes whatever it is
+# given, and is left to its validators.
+#
+# pkg:gem/grape#lib/grape/validations/undeclared_params.rb:15
+class Grape::Validations::UndeclaredParams
+  extend ::Grape::Util::FreezeOnNew
+
+  # @param declared_params [Array<ParamsScope::Attr>] the endpoint's
+  #   declared params, its namespaces' included
+  # @param contract_key_maps [Array<Dry::Schema::KeyMap>] the keys of the
+  #   endpoint's contracts
+  # @param path_params [Array<String>] the names its routes capture
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:32
+  def initialize(declared_params:, contract_key_maps:, path_params:); end
+
+  # @param request [Grape::Request]
+  # @param validation_exceptions [Array<Grape::Exceptions::Validation,
+  #   Grape::Exceptions::ValidationArrayErrors>, nil] what the endpoint's
+  #   validators raised for +request+, nil when they raised nothing
+  # @return [Array<Grape::Exceptions::Validation>, nil] one error for each
+  #   param of +request+ that is not declared, but for those inside a param
+  #   the validators rejected; nil when it sent only declared params
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:47
+  def errors(request, validation_exceptions); end
+
+  private
+
+  # +children+ are the +[name, children]+ entries declared under +name+, or
+  # nil when it is declared without any. Two declarations of a name with
+  # children add up, and one without any accepts anything, whichever comes
+  # first.
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:75
+  def add(tree, name, children); end
+
+  # The entry of a key in Dry::Schema::KeyMap#dump's format: a name, a
+  # +{ name => [spec] }+ Hash, or a +[name, [spec]]+ pair for an Array of
+  # Hashes.
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:93
+  def contract_entry(spec); end
+
+  # The entries of a ParamsScope::Attr's key: a name, or a Hash of names
+  # to the Attrs declared under them.
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:84
+  def declared_entries(key); end
+
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:136
+  def full_name(path); end
+
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:132
+  def prefixed(segment, paths); end
+
+  # The paths, relative to +value+, of what +value+ holds that +tree+ does
+  # not declare, as Arrays of names and indexes; nil when there is none.
+  # They are built only once one is found, so a request that declares
+  # everything it sends allocates nothing here.
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:104
+  def undeclared_in(value, tree); end
+
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:123
+  def undeclared_in_elements(elements, tree); end
+
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:110
+  def undeclared_in_hash(hash, tree); end
+
+  # A param the validators rejected is not looked into as well: an Array
+  # sent a Hash, say, is invalid, and each key of that Hash was named after
+  # it, as though the Hash were one of its elements. The request is
+  # answered 400 either way.
+  #
+  # pkg:gem/grape#lib/grape/validations/undeclared_params.rb:64
+  def unreported(names, validation_exceptions); end
+end
+
+# Read by Grape itself rather than by an endpoint: the formatter takes
+# the response format from it. See Middleware::Formatter#format_from_query.
+#
+# pkg:gem/grape#lib/grape/validations/undeclared_params.rb:20
+Grape::Validations::UndeclaredParams::GRAPE_PARAMS = T.let(T.unsafe(nil), Array)
+
+# What the tree answers for a name it does not hold, where nil is a name
+# declared without children.
+#
+# pkg:gem/grape#lib/grape/validations/undeclared_params.rb:24
+Grape::Validations::UndeclaredParams::UNDECLARED = T.let(T.unsafe(nil), Object)
 
 # Frozen value object holding everything {ParamsScope#validates} needs to
 # know about a single +requires+/+optional+ declaration. Built once from
@@ -8620,21 +10758,32 @@ Grape::Validations::ValidationsSpec::BOOLEAN_VALUES = T.let(T.unsafe(nil), Array
 # pkg:gem/grape#lib/grape/validations/validations_spec.rb:28
 Grape::Validations::ValidationsSpec::SPEC_CONSUMED_KEYS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/grape#lib/grape.rb:116
+# Grape's own validators, one for each declaration that makes them
+# alike (see ParamsScope#scoped_validator). Keyed on everything a
+# validator is built from, so a hit is the validator the declaration
+# would have built.
+#
+# pkg:gem/grape#lib/grape/validations/validator_cache.rb:9
+class Grape::Validations::ValidatorCache < ::Grape::Util::Cache
+  # pkg:gem/grape#lib/grape/validations/validator_cache.rb:10
+  def initialize; end
+end
+
+# pkg:gem/grape#lib/grape.rb:112
 module Grape::Validations::Validators; end
 
 # pkg:gem/grape#lib/grape/validations/validators/all_or_none_of_validator.rb:6
 class Grape::Validations::Validators::AllOrNoneOfValidator < ::Grape::Validations::Validators::MultipleParamsBase
-  # pkg:gem/grape#lib/grape/validations/validators/all_or_none_of_validator.rb:9
+  # pkg:gem/grape#lib/grape/validations/validators/all_or_none_of_validator.rb:10
   def validate_params!(params); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/allow_blank_validator.rb:6
 class Grape::Validations::Validators::AllowBlankValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/allow_blank_validator.rb:9
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/allow_blank_validator.rb:10
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/allow_blank_validator.rb:14
+  # pkg:gem/grape#lib/grape/validations/validators/allow_blank_validator.rb:15
   def validate_param!(attr_name, params); end
 end
 
@@ -8643,13 +10792,13 @@ class Grape::Validations::Validators::AsValidator < ::Grape::Validations::Valida
   # Never dispatched: +as:+ renaming is handled by ParamsScope. No
   # validation happens here.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/as_validator.rb:9
+  # pkg:gem/grape#lib/grape/validations/validators/as_validator.rb:11
   def validate_param!(*); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/at_least_one_of_validator.rb:6
 class Grape::Validations::Validators::AtLeastOneOfValidator < ::Grape::Validations::Validators::MultipleParamsBase
-  # pkg:gem/grape#lib/grape/validations/validators/at_least_one_of_validator.rb:9
+  # pkg:gem/grape#lib/grape/validations/validators/at_least_one_of_validator.rb:10
   def validate_params!(params); end
 end
 
@@ -8662,7 +10811,16 @@ end
 # by construction. Lazy ivar assignment (e.g. +memoize+, <tt>||=</tt>)
 # will raise +FrozenError+ at request time.
 #
-# pkg:gem/grape#lib/grape/validations/validators/base.rb:14
+# == Scope
+# A validator holds no scope: the endpoint runs it through a
+# {Grape::Validations::ScopedValidator}, which hands it the scope that
+# declared it, so that Grape shares one instance of its own validators
+# between the declarations that make them alike (see
+# ParamsScope#validate). Until 5.0, a custom validator is still built
+# for its declaration, with the scope in +@scope+, which is deprecated
+# (see CustomValidator).
+#
+# pkg:gem/grape#lib/grape/validations/validators/base.rb:23
 class Grape::Validations::Validators::Base
   include ::Grape::Util::Translation
   extend ::Forwardable
@@ -8674,46 +10832,54 @@ class Grape::Validations::Validators::Base
   # @param attrs [Array] names of attributes to which the Validator applies
   # @param options [Object] implementation-dependent Validator options; deep-frozen on assignment
   # @param required [Boolean] attribute(s) are required or optional
-  # @param scope [ParamsScope] parent scope for this Validator
+  # @param scope [ParamsScope, nil] the scope that declared a custom
+  #   validator, until 5.0; Grape's own validators get none
   # @param opts [Hash] shared validator options; only +:allow_blank+ and
   #   +:fail_fast+ are consulted (other keys ignored, as before)
+  # The optional +scope+ before +opts+ takes both the four arguments of
+  # 5.0 and the five a custom validator's +super+ passes until then.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:64
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:110
+  def initialize(attrs, options, required, scope = T.unsafe(nil), opts); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:25
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:34
   def allow_blank(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:28
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:37
   def allow_blank?(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:19
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:28
   def attrs; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:25
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:34
   def fail_fast(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:27
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:36
   def fail_fast?(*, **, &); end
 
   # Validates a given request.
   # @note Override #validate! unless you need to access the entire request.
   # @param request [Grape::Request] the request currently being handled
+  # @param scope [ParamsScope] the scope the validator runs in. Until
+  #   5.0, a custom validator whose #validate or #validate! takes no
+  #   scope is called without one, and runs in its own.
   # @raise [Grape::Exceptions::Validation] if validation failed
   # @return [void]
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:80
-  def validate(request); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:128
+  def validate(request, scope = T.unsafe(nil)); end
 
   # Validates a given parameter hash.
   # @note Override #validate_param! for per-parameter validation,
   #   or #validate if you need access to the entire request.
   # @param params [Hash] parameters to validate
+  # @param scope [ParamsScope] the scope the validator runs in; until
+  #   5.0, its own when not given (see #validate)
   # @raise [Grape::Exceptions::Validation] if validation failed
   # @return [void]
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:93
-  def validate!(params); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:145
+  def validate!(params, scope = T.unsafe(nil)); end
 
   protected
 
@@ -8723,17 +10889,15 @@ class Grape::Validations::Validators::Base
   # @raise [Grape::Exceptions::Validation] if validation failed
   # @return [void]
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:109
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:161
   def validate_param!(attr_name, params); end
 
   private
 
-  # A scope's parent, optionality, dependency and type are all set
-  # before its block declares anything, so these are settled by the
-  # time a validator is built. See #validate and #validate!.
+  # #validation_error! for several attributes at once, by their names.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:122
-  def choose_validation_path(scope); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:311
+  def attributes_error!(names, message = T.unsafe(nil)); end
 
   # What an optional scope passes over: its params given empty in an
   # element of an Array further up, or the placeholder +map_params+ puts
@@ -8742,13 +10906,13 @@ class Grape::Validations::Validators::Base
   # Array instead of a Hash. An empty element of the scope's own Array is
   # passed over only when every element of that Array is empty.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:226
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:295
   def empty_element?(element); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:115
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:167
   def exception_message; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:237
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:321
   def hash_like?(obj); end
 
   # Returns the effective message for a validation error.
@@ -8759,61 +10923,70 @@ class Grape::Validations::Validators::Base
   #   @exception_message = message(:presence)             # symbol key or custom message
   #   @exception_message = message { build_hash_message } # computed fallback
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:253
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:337
   def message(default_key = T.unsafe(nil)); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:260
+  # +error+ as the request gets it: an AttributeError's attributes named
+  # in +scope+.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:317
+  def named_in(scope, error); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:344
   def option_value; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:115
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:167
   def options; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:241
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:325
   def options_key?(key, given_options = T.unsafe(nil)); end
 
   # Whether #validate! leaves +val+ alone: in an optional scope, an empty
   # value that is not an element the request sent (see AttributesIterator).
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:210
-  def passed_over?(val, element); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:279
+  def passed_over?(val, element, scope); end
 
   # Whether #validate_elements! leaves +elements+ alone: an optional
   # scope's Array whose elements are all empty, as the iterator does.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:216
-  def passed_over_elements?(elements); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:285
+  def passed_over_elements?(elements, scope); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:115
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:167
   def required; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:117
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:169
   def required?; end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:115
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:167
   def scope; end
 
   # Listed among the helpers a custom validator can call (see README).
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:265
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:349
   def scrub(value); end
 
-  # #validate! on a scope that always validates and does not iterate
-  # elements, once its params resolved to a Hash: the root scope and the
-  # required Hash scopes under it, which is most validators of most
-  # endpoints. There the iterator hands back that Hash alone, and every
-  # scope on the chain is required with no dependency, so the checks
-  # around the attribute loop drop out. The machinery cost more than
-  # the validation itself.
+  # #validate! on a scope with no Array scope and no +given+ on its
+  # chain, once its params resolved to a Hash: the root scope and the
+  # Hash scopes under it, required or optional, which is most validators
+  # of most endpoints. There the iterator hands back that Hash alone,
+  # and no scope on the chain has a dependency to meet. An optional one
+  # is only passed over when its params are empty, and #validate does
+  # not get this far with those (see ParamsScope#should_validate?). So
+  # the checks around the attribute loop drop out. The machinery cost
+  # more than the validation itself.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:135
-  def validate_attributes!(params); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:203
+  def validate_attributes!(params, scope); end
 
   # Runs #validate_param! for each attribute +element+ holds, or for every
-  # one when they are required, and returns +array_errors+ with what
-  # failed appended, allocating it on the first failure.
+  # one when this validator reports a missing one (see
+  # #validates_missing?), and returns +array_errors+ with what failed
+  # appended, named in +scope+, allocating it on the first failure.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:199
-  def validate_element_attributes(element, array_errors); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:268
+  def validate_element_attributes(element, array_errors, scope); end
 
   # #validate_attributes! for each element of an Array scope, such as
   # +requires :items, type: Array do+ at the root, when it is the only
@@ -8830,17 +11003,41 @@ class Grape::Validations::Validators::Base
   # that did not get an Array are left alone, as they are there: the
   # scope's own type check reports it.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:161
-  def validate_elements!(elements); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:229
+  def validate_elements!(elements, scope); end
+
+  # Until 5.0: #validate called without a scope, for a custom validator
+  # built with its own (see ParamsScope#validate). #validate! is called
+  # without one too, as the validator may override it so.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:187
+  def validate_in_own_scope(request); end
 
   # #validate! on every other scope: each value the iterator yields is
   # validated, unless the scope passes it over or depends on a param it
   # does not meet.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:181
-  def validate_iterated!(params); end
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:249
+  def validate_iterated!(params, scope); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/base.rb:232
+  # Whether #validate_param! is asked about an attribute the params do
+  # not hold, or params that are not a Hash. PresenceValidator is, to
+  # report it missing, and CoerceValidator of a required one, which
+  # tells for itself.
+  # Every other validator sees only the params a request sent, whether
+  # they are required or not, so a missing one is reported once, and a
+  # custom validator is never handed one that is not there. The other
+  # built-in validators count on it: they read the attribute without
+  # asking first whether the params are a Hash that holds it.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:180
+  def validates_missing?; end
+
+  # Raises for +attr_name_or_params+: an attribute's name, which the
+  # scope the validator runs in turns into the param's full name, or
+  # full names already.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:304
   def validation_error!(attr_name_or_params, message = T.unsafe(nil)); end
 
   class << self
@@ -8855,18 +11052,49 @@ class Grape::Validations::Validators::Base
     # The key is resolved through +message+, so a per-option +:message+
     # override still takes precedence.
     #
-    # pkg:gem/grape#lib/grape/validations/validators/base.rb:41
+    # pkg:gem/grape#lib/grape/validations/validators/base.rb:50
     def default_message_key(key = T.unsafe(nil)); end
 
-    # pkg:gem/grape#lib/grape/validations/validators/base.rb:49
+    # pkg:gem/grape#lib/grape/validations/validators/base.rb:58
     def inherited(klass); end
+
+    # Whether ParamsScope#validate builds this class without a scope and
+    # shares an instance between the declarations that make the same
+    # one. Grape's own validators say so for themselves, and a subclass
+    # does not inherit it: until 5.0, it may read +@scope+.
+    #
+    # pkg:gem/grape#lib/grape/validations/validators/base.rb:67
+    def shared_across_scopes?; end
+
+    private
+
+    # pkg:gem/grape#lib/grape/validations/validators/base.rb:73
+    def shared_across_scopes; end
   end
+end
+
+# What #validation_error! raises for attributes by their names in the
+# scope the validator runs in, which it does not know: whoever runs it
+# there names them (see #name_in).
+#
+# pkg:gem/grape#lib/grape/validations/validators/base.rb:81
+class Grape::Validations::Validators::Base::AttributeError < ::Grape::Exceptions::Validation
+  # +index+ is that of an element of the one param.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:83
+  def initialize(names, message, index: T.unsafe(nil)); end
+
+  # Turns the attributes' names into the params' full names in
+  # +scope+, in place, and returns the error.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/base.rb:90
+  def name_in(scope); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:6
 class Grape::Validations::Validators::CoerceValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:9
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:10
+  def initialize(*, **, &); end
 
   # The attribute is read once and held: +coerce_value+ only ever sees the
   # value, never the Hash, so the two further reads the identity check
@@ -8874,7 +11102,7 @@ class Grape::Validations::Validators::CoerceValidator < ::Grape::Validations::Va
   # HashWithIndifferentAccess key conversion each time, for every coerced
   # attribute of every request.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:28
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:27
   def validate_param!(attr_name, params); end
 
   private
@@ -8882,8 +11110,38 @@ class Grape::Validations::Validators::CoerceValidator < ::Grape::Validations::Va
   # Calls the converter built at definition time.
   # Custom coercers may raise; any StandardError is treated as an invalid value.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:54
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:82
   def coerce_value(val); end
+
+  # A message given with the type was written for this param, so it
+  # outranks the one a custom type's InvalidValue carries for every param.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:76
+  def invalid!(attr_name, invalid_value); end
+
+  # Asked about every required attribute, unlike the other validators,
+  # as it reads each one anyway: every typed param has a coercion, and
+  # on the elements of an Array the key lookup cost a nested body of 20
+  # items some 5%. A param left out is still never coerced. An optional
+  # one is asked about only when it was sent, as a request leaves most
+  # of those out, and reading one that is not there costs a
+  # HashWithIndifferentAccess more than asking whether it holds it.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:70
+  def validates_missing?; end
+
+  # Don't assign a value if it is identical. It fixes a problem with Hashie::Mash
+  # which loses wrappers for hashes and arrays after reassigning values
+  #
+  #     h = Hashie::Mash.new(list: [1, 2, 3, 4])
+  #     => #<Hashie::Mash list=#<Hashie::Array [1, 2, 3, 4]>>
+  #     list = h.list
+  #     h[:list] = list
+  #     h
+  #     => #<Hashie::Mash list=[1, 2, 3, 4]>
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/coerce_validator.rb:57
+  def write_back(params, attr_name, value, new_value); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/contract_scope_validator.rb:6
@@ -8915,39 +11173,146 @@ end
 
 # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:6
 class Grape::Validations::Validators::DefaultValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:7
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:35
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:20
-  def validate!(params); end
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:41
+  def validate!(params, scope = T.unsafe(nil)); end
 
   private
 
   # Also #validate!'s whole job where Base#validate_attributes! applies:
-  # a scope that is always validated and does not iterate elements, once
-  # its params resolved to a Hash -- the root scope of every +params+
-  # block with a default in it. A scope like that depends on no other
-  # param, so the iterator and its dependency check have nothing to add.
+  # a scope with no Array scope and no +given+ on its chain, once its
+  # params resolved to a Hash -- the root scope of every +params+ block
+  # with a default in it, and the Hash scopes under it. A scope like
+  # that depends on no other param, so the iterator and its dependency
+  # check have nothing to add.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:38
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:69
   def apply_defaults(params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:54
+  def build_default_call(default); end
+end
+
+# pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+class Grape::Validations::Validators::DefaultValidator::Copy < ::Data
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:18
+  def call(_params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+  def value; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:17
+    def new(*_arg0); end
+  end
+end
+
+# A Hash or Array default is frozen all the way down with the
+# validator's options, so +dup+ alone hands out its nested Hashes and
+# Arrays still frozen. HashWithIndifferentAccess copies them again when
+# the default is written into it, while +build_with :hash+ stores them
+# as they are.
+#
+# pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+class Grape::Validations::Validators::DefaultValidator::DeepCopy < ::Data
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:27
+  def call(_params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+  def value; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:26
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+class Grape::Validations::Validators::DefaultValidator::Deferred < ::Data
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:31
+  def call(_params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+  def callable; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:30
+    def new(*_arg0); end
+  end
+end
+
+# What answers a missing param's default. Frozen objects rather than
+# procs: a proc carries the validator as its self and the values it
+# closes over as they are, so a compiled API holding one could not be
+# frozen all the way down.
+#
+# pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+class Grape::Validations::Validators::DefaultValidator::Value < ::Data
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:14
+  def call(_params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+  def value; end
+
+  class << self
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+    def [](*_arg0); end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+    def inspect; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+    def members; end
+
+    # pkg:gem/grape#lib/grape/validations/validators/default_validator.rb:13
+    def new(*_arg0); end
+  end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/exactly_one_of_validator.rb:6
 class Grape::Validations::Validators::ExactlyOneOfValidator < ::Grape::Validations::Validators::MultipleParamsBase
-  # pkg:gem/grape#lib/grape/validations/validators/exactly_one_of_validator.rb:7
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/exactly_one_of_validator.rb:9
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/exactly_one_of_validator.rb:13
+  # pkg:gem/grape#lib/grape/validations/validators/exactly_one_of_validator.rb:15
   def validate_params!(params); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:6
 class Grape::Validations::Validators::ExceptValuesValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:9
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:10
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:25
+  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:26
   def validate_param!(attr_name, params); end
 
   private
@@ -8955,7 +11320,7 @@ class Grape::Validations::Validators::ExceptValuesValidator < ::Grape::Validatio
   # The values ruled out, asked of the Proc on every request when they
   # come from one.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:41
+  # pkg:gem/grape#lib/grape/validations/validators/except_values_validator.rb:40
   def current_excepts; end
 end
 
@@ -8977,16 +11342,16 @@ class Grape::Validations::Validators::HashElementsValidator < ::Grape::Validatio
   # Registered not required, so it is only asked about params that are a
   # Hash (see Base#validate!).
   #
-  # pkg:gem/grape#lib/grape/validations/validators/hash_elements_validator.rb:23
+  # pkg:gem/grape#lib/grape/validations/validators/hash_elements_validator.rb:24
   def validate_param!(attr_name, params); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/length_validator.rb:6
 class Grape::Validations::Validators::LengthValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/length_validator.rb:7
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/length_validator.rb:9
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/length_validator.rb:18
+  # pkg:gem/grape#lib/grape/validations/validators/length_validator.rb:20
   def validate_param!(attr_name, params); end
 
   private
@@ -9007,20 +11372,30 @@ end
 # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:6
 class Grape::Validations::Validators::MultipleParamsBase < ::Grape::Validations::Validators::Base
   # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:7
-  def validate!(params); end
+  def initialize(*, **, &); end
+
+  # Group rules check their attributes together, so they cannot take
+  # Base's per-attribute fast paths (see ParamsScope#direct_params? and
+  # #direct_elements?).
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:15
+  def validate!(params, scope = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:27
-  def all_keys; end
-
   # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:21
-  def keys_in_common(resource_params, known_keys = T.unsafe(nil)); end
+  def group; end
+
+  # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:32
+  def present_attrs(params); end
+
+  # pkg:gem/grape#lib/grape/validations/validators/multiple_params_base.rb:23
+  def validate_element_attributes(element, array_errors, scope); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/mutually_exclusive_validator.rb:6
 class Grape::Validations::Validators::MutuallyExclusiveValidator < ::Grape::Validations::Validators::MultipleParamsBase
-  # pkg:gem/grape#lib/grape/validations/validators/mutually_exclusive_validator.rb:9
+  # pkg:gem/grape#lib/grape/validations/validators/mutually_exclusive_validator.rb:10
   def validate_params!(params); end
 end
 
@@ -9028,68 +11403,90 @@ end
 # variant schemas. Each variant is a list of pre-built validators
 # captured by evaluating the variant's block in a {Grape::Validations::OneofCollector}-backed
 # {ParamsScope}. At request time we try each variant in order against
-# a deep-dup of the value; the first variant that produces no errors
+# its own copy of the value; the first variant that produces no errors
 # wins and its (possibly coerced) hash replaces the original.
 #
 # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:12
 class Grape::Validations::Validators::OneofValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:15
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:16
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:20
+  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:21
   def validate_param!(attr_name, params); end
 
   private
 
-  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:42
+  # pkg:gem/grape#lib/grape/validations/validators/oneof_validator.rb:43
   def variant_matches?(variant_validators, candidate); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/presence_validator.rb:6
 class Grape::Validations::Validators::PresenceValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/presence_validator.rb:9
+  # pkg:gem/grape#lib/grape/validations/validators/presence_validator.rb:10
   def validate_param!(attr_name, params); end
+
+  private
+
+  # pkg:gem/grape#lib/grape/validations/validators/presence_validator.rb:18
+  def validates_missing?; end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/regexp_validator.rb:6
 class Grape::Validations::Validators::RegexpValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/regexp_validator.rb:9
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/regexp_validator.rb:10
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/regexp_validator.rb:14
+  # pkg:gem/grape#lib/grape/validations/validators/regexp_validator.rb:15
   def validate_param!(attr_name, params); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/same_as_validator.rb:6
 class Grape::Validations::Validators::SameAsValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/same_as_validator.rb:7
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/same_as_validator.rb:9
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/same_as_validator.rb:12
+  # pkg:gem/grape#lib/grape/validations/validators/same_as_validator.rb:16
   def validate_param!(attr_name, params); end
 end
 
 # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:6
 class Grape::Validations::Validators::ValuesValidator < ::Grape::Validations::Validators::Base
-  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:9
-  def initialize(attrs, options, required, scope, opts); end
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:14
+  def initialize(*, **, &); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:26
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:32
   def validate_param!(attr_name, params); end
 
   private
 
   # +false+ is a value: AS's +blank?+ says otherwise.
   #
-  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:41
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:56
   def blank_and_allowed?(val); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:45
+  # Each param is validated on its own, so a predicate is called with one
+  # value. One that needed more used to raise on every request, which was
+  # rescued and answered as an invalid value, and a non-lambda Proc got
+  # nil for the others: neither could ever see a second param.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:48
+  def check_arity!(arity); end
+
+  # A single value is checked as it is, rather than wrapped in an Array
+  # for the same loop: that built an Array per param per request.
+  #
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:62
   def check_values?(val, attr_name); end
 
-  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:53
-  def predicate_holds?(param_array, attr_name); end
+  # pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:72
+  def predicate_holds?(val, attr_name); end
 end
+
+# The arities of a Proc that can be called with one value: one
+# parameter, or at most one required before optional ones or a splat.
+#
+# pkg:gem/grape#lib/grape/validations/validators/values_validator.rb:12
+Grape::Validations::Validators::ValuesValidator::PREDICATE_ARITIES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/grape#lib/grape/xml.rb:14
 Grape::Xml = ActiveSupport::XmlMini
